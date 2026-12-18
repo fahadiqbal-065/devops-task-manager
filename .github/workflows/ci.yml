@@ -1,0 +1,45 @@
+# Module 5 (first version): builds the images and smoke-tests the full stack
+# on every push and pull request. Later stages (Playwright tests, SonarQube,
+# Trivy, push to registry, deploy) will be added in the second half.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start all three tiers
+        run: docker compose up -d
+
+      - name: Wait for the app to be healthy
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8080/api/health; then echo; echo "App is healthy"; exit 0; fi
+            sleep 3
+          done
+          echo "App did not become healthy"; docker compose logs; exit 1
+
+      - name: API smoke test (create and list a task)
+        run: |
+          curl -fs -X POST http://localhost:8080/api/tasks \
+            -H "Content-Type: application/json" -d '{"title":"CI test task"}'
+          curl -fs http://localhost:8080/api/tasks | grep "CI test task"
+
+      - name: Show running containers
+        if: always()
+        run: docker compose ps
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

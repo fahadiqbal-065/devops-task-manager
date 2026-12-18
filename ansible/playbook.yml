@@ -1,0 +1,96 @@
+---
+# Configures the EC2 server made by Terraform and deploys the 3-tier app.
+# Run from the ansible/ folder:   ansible-playbook playbook.yml
+- name: Configure server and deploy Task Manager
+  hosts: web
+  become: true
+  vars:
+    app_user: ubuntu
+    app_dir: /opt/task-manager
+
+  tasks:
+    - name: Wait until the server accepts SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [ca-certificates, curl, gnupg, git, htop]
+        state: present
+        update_cache: true
+
+    - name: Create keyrings folder
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Add Docker GPG key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker apt repository
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc]
+          https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+        filename: docker
+        state: present
+
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+        state: present
+        update_cache: true
+
+    - name: Make sure Docker is running and starts on boot
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Let the ubuntu user run docker without sudo
+      ansible.builtin.user:
+        name: "{{ app_user }}"
+        groups: docker
+        append: true
+
+    - name: Create app folder
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        mode: "0755"
+
+    - name: Copy application code to the server
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../{{ item }}"
+        dest: "{{ app_dir }}/"
+        owner: "{{ app_user }}"
+      loop:
+        - backend
+        - frontend
+        - database
+        - docker-compose.yml
+
+    - name: Build and start all containers
+      ansible.builtin.command:
+        cmd: docker compose up -d --build
+        chdir: "{{ app_dir }}"
+      register: compose_out
+      changed_when: "'Started' in compose_out.stderr or 'Created' in compose_out.stderr"
+
+    - name: Wait for the frontend to answer
+      ansible.builtin.uri:
+        url: http://localhost:8080/api/health
+        status_code: 200
+      register: health
+      retries: 12
+      delay: 5
+      until: health.status == 200
+
+    - name: Show app URL
+      ansible.builtin.debug:
+        msg: "App is running at http://{{ inventory_hostname }}:8080"

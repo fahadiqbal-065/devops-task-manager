@@ -1,0 +1,577 @@
+
+[1;34m==== Checking tools ====[0m
+Docker version 29.10.2, build 57d3ebd
+Client Version: v1.38.0
+minikube version: v1.39.0
+
+[1;34m==== Module 2: Docker Compose (all 3 tiers) ====[0m
+ Image postgres:16-alpine Pulling 
+ a41bd753a09b Pulling fs layer 0B
+ ee58b17787bc Pulling fs layer 0B
+ fb2c14e2d773 Pulling fs layer 0B
+ 9cef7f45c07b Pulling fs layer 0B
+ a68db191d637 Pulling fs layer 0B
+ 5e9fd2467457 Pulling fs layer 0B
+ 405e9d0db357 Pulling fs layer 0B
+ ad3246baa219 Pulling fs layer 0B
+ d057f33e4e5c Pulling fs layer 0B
+ 31172207f848 Pulling fs layer 0B
+ 31172207f848 Download complete 0B
+ a41bd753a09b Downloading 1.049MB
+ a41bd753a09b Downloading 1.049MB
+ a41bd753a09b Downloading 1.049MB
+ a41bd753a09b Downloading 1.049MB
+ a41bd753a09b Downloading 1.049MB
+ a41bd753a09b Downloading 3.146MB
+ a41bd753a09b Downloading 3.146MB
+ a41bd753a09b Downloading 3.146MB
+ a41bd753a09b Download complete 0B
+ a41bd753a09b Extracting 1B
+ fb2c14e2d773 Download complete 0B
+ a41bd753a09b Extracting 1B
+ a41bd753a09b Extracting 1B
+ a68db191d637 Download complete 0B
+ a41bd753a09b Extracting 1B
+ a41bd753a09b Extracting 1B
+ 9cef7f45c07b Downloading 1.049MB
+ a41bd753a09b Extracting 1B
+ 9cef7f45c07b Downloading 1.049MB
+ a41bd753a09b Extracting 1B
+ 9cef7f45c07b Downloading 1.049MB
+ a41bd753a09b Extracting 1B
+ 9cef7f45c07b Downloading 1.049MB
+ a41bd753a09b Extracting 1B
+ 9cef7f45c07b Downloading 1.049MB
+ a41bd753a09b Extracting 1B
+ 9cef7f45c07b Downloading 2.097MB
+ a41bd753a09b Extracting 1B
+ 5e9fd2467457 Download complete 0B
+ 9cef7f45c07b Downloading 2.097MB
+ a41bd753a09b Extracting 2B
+ ee58b17787bc Download complete 0B
+ 9cef7f45c07b Downloading 3.146MB
+ a41bd753a09b Extracting 2B
+ 9cef7f45c07b Downloading 4.194MB
+ 405e9d0db357 Downloading 185B
+ a41bd753a09b Extracting 2B
+ 9cef7f45c07b Downloading 4.194MB
+ 405e9d0db357 Download complete 0B
+ ad3246baa219 Downloading 6.177kB
+ a41bd753a09b Extracting 2B
+ 9cef7f45c07b Downloading 4.194MB
+ ad3246baa219 Download complete 0B
+ a41bd753a09b Extracting 2B
+ d057f33e4e5c Download complete 0B
+ 9cef7f45c07b Downloading 5.243MB
+ a41bd753a09b Extracting 2B
+ 9cef7f45c07b Downloading 5.243MB
+ a41bd753a09b Extracting 2B
+ 9cef7f45c07b Downloading 5.243MB
+ a41bd753a09b Pull complete 0B
+ fb2c14e2d773 Pull complete 0B
+ a68db191d637 Pull complete 0B
+ 5e9fd2467457 Pull complete 0B
+ ee58b17787bc Pull complete 0B
+ 9cef7f45c07b Downloading 6.291MB
+ 9cef7f45c07b Downloading 6.291MB
+ 9cef7f45c07b Downloading 6.291MB
+ 9cef7f45c07b Downloading 6.291MB
+ 9cef7f45c07b Downloading 6.291MB
+ 9cef7f45c07b Downloading 7.34MB
+ 9cef7f45c07b Downloading 7.34MB
+ e5057a6ab3d6 Download complete 0B
+ 9cef7f45c07b Downloading 7.34MB
+ ddb23a0d5e78 Download complete 0B
+ 9cef7f45c07b Downloading 8.389MB
+ 9cef7f45c07b Downloading 8.389MB
+ 9cef7f45c07b Downloading 8.389MB
+ 9cef7f45c07b Downloading 9.437MB
+ 9cef7f45c07b Downloading 9.437MB
+ 9cef7f45c07b Downloading 9.437MB
+ 9cef7f45c07b Downloading 10.49MB
+ 9cef7f45c07b Downloading 10.49MB
+ 9cef7f45c07b Downloading 10.49MB
+ 9cef7f45c07b Downloading 11.53MB
+ 9cef7f45c07b Downloading 11.53MB
+ 9cef7f45c07b Downloading 11.53MB
+ 9cef7f45c07b Downloading 12.58MB
+ 9cef7f45c07b Downloading 12.58MB
+ 9cef7f45c07b Downloading 13.63MB
+ 9cef7f45c07b Downloading 13.63MB
+ 9cef7f45c07b Downloading 13.63MB
+ 9cef7f45c07b Downloading 14.68MB
+ 9cef7f45c07b Downloading 14.68MB
+ 9cef7f45c07b Downloading 14.68MB
+ 9cef7f45c07b Downloading 15.73MB
+ 9cef7f45c07b Downloading 15.73MB
+ 9cef7f45c07b Downloading 15.73MB
+ 9cef7f45c07b Downloading 16.78MB
+ 9cef7f45c07b Downloading 16.78MB
+ 9cef7f45c07b Downloading 16.78MB
+ 9cef7f45c07b Downloading 17.83MB
+ 9cef7f45c07b Downloading 17.83MB
+ 9cef7f45c07b Downloading 18.87MB
+ 9cef7f45c07b Downloading 18.87MB
+ 9cef7f45c07b Downloading 18.87MB
+ 9cef7f45c07b Downloading 19.92MB
+ 9cef7f45c07b Downloading 19.92MB
+ 9cef7f45c07b Downloading 19.92MB
+ 9cef7f45c07b Downloading 20.97MB
+ 9cef7f45c07b Downloading 20.97MB
+ 9cef7f45c07b Downloading 20.97MB
+ 9cef7f45c07b Downloading 22.02MB
+ 9cef7f45c07b Downloading 22.02MB
+ 9cef7f45c07b Downloading 22.02MB
+ 9cef7f45c07b Downloading 23.07MB
+ 9cef7f45c07b Downloading 23.07MB
+ 9cef7f45c07b Downloading 23.07MB
+ 9cef7f45c07b Downloading 24.12MB
+ 9cef7f45c07b Downloading 24.12MB
+ 9cef7f45c07b Downloading 24.12MB
+ 9cef7f45c07b Downloading 25.17MB
+ 9cef7f45c07b Downloading 25.17MB
+ 9cef7f45c07b Downloading 25.17MB
+ 9cef7f45c07b Downloading 26.21MB
+ 9cef7f45c07b Downloading 26.21MB
+ 9cef7f45c07b Downloading 27.26MB
+ 9cef7f45c07b Downloading 27.26MB
+ 9cef7f45c07b Downloading 27.26MB
+ 9cef7f45c07b Downloading 28.31MB
+ 9cef7f45c07b Downloading 28.31MB
+ 9cef7f45c07b Downloading 28.31MB
+ 9cef7f45c07b Downloading 29.36MB
+ 9cef7f45c07b Downloading 29.36MB
+ 9cef7f45c07b Downloading 29.36MB
+ 9cef7f45c07b Downloading 30.41MB
+ 9cef7f45c07b Downloading 30.41MB
+ 9cef7f45c07b Downloading 30.41MB
+ 9cef7f45c07b Downloading 31.46MB
+ 9cef7f45c07b Downloading 31.46MB
+ 9cef7f45c07b Downloading 31.46MB
+ 9cef7f45c07b Downloading 32.51MB
+ 9cef7f45c07b Downloading 32.51MB
+ 9cef7f45c07b Downloading 32.51MB
+ 9cef7f45c07b Downloading 33.55MB
+ 9cef7f45c07b Downloading 33.55MB
+ 9cef7f45c07b Downloading 34.6MB
+ 9cef7f45c07b Downloading 34.6MB
+ 9cef7f45c07b Downloading 34.6MB
+ 9cef7f45c07b Downloading 35.65MB
+ 9cef7f45c07b Downloading 35.65MB
+ 9cef7f45c07b Downloading 35.65MB
+ 9cef7f45c07b Downloading 36.7MB
+ 9cef7f45c07b Downloading 36.7MB
+ 9cef7f45c07b Downloading 36.7MB
+ 9cef7f45c07b Downloading 37.75MB
+ 9cef7f45c07b Downloading 37.75MB
+ 9cef7f45c07b Downloading 37.75MB
+ 9cef7f45c07b Downloading 38.8MB
+ 9cef7f45c07b Downloading 38.8MB
+ 9cef7f45c07b Downloading 38.8MB
+ 9cef7f45c07b Downloading 39.85MB
+ 9cef7f45c07b Downloading 39.85MB
+ 9cef7f45c07b Downloading 39.85MB
+ 9cef7f45c07b Downloading 40.89MB
+ 9cef7f45c07b Downloading 40.89MB
+ 9cef7f45c07b Downloading 40.89MB
+ 9cef7f45c07b Downloading 40.89MB
+ 9cef7f45c07b Downloading 40.89MB
+ 9cef7f45c07b Downloading 41.94MB
+ 9cef7f45c07b Downloading 42.99MB
+ 9cef7f45c07b Downloading 42.99MB
+ 9cef7f45c07b Downloading 42.99MB
+ 9cef7f45c07b Downloading 42.99MB
+ 9cef7f45c07b Downloading 42.99MB
+ 9cef7f45c07b Downloading 44.04MB
+ 9cef7f45c07b Downloading 45.09MB
+ 9cef7f45c07b Downloading 45.09MB
+ 9cef7f45c07b Downloading 46.14MB
+ 9cef7f45c07b Downloading 46.14MB
+ 9cef7f45c07b Downloading 46.14MB
+ 9cef7f45c07b Downloading 47.19MB
+ 9cef7f45c07b Downloading 47.19MB
+ 9cef7f45c07b Downloading 47.19MB
+ 9cef7f45c07b Downloading 48.23MB
+ 9cef7f45c07b Downloading 48.23MB
+ 9cef7f45c07b Downloading 48.23MB
+ 9cef7f45c07b Downloading 49.28MB
+ 9cef7f45c07b Downloading 49.28MB
+ 9cef7f45c07b Downloading 49.28MB
+ 9cef7f45c07b Downloading 50.33MB
+ 9cef7f45c07b Downloading 50.33MB
+ 9cef7f45c07b Downloading 50.33MB
+ 9cef7f45c07b Downloading 51.38MB
+ 9cef7f45c07b Downloading 51.38MB
+ 9cef7f45c07b Downloading 51.38MB
+ 9cef7f45c07b Downloading 52.43MB
+ 9cef7f45c07b Downloading 52.43MB
+ 9cef7f45c07b Downloading 53.48MB
+ 9cef7f45c07b Downloading 53.48MB
+ 9cef7f45c07b Downloading 53.48MB
+ 9cef7f45c07b Downloading 54.53MB
+ 9cef7f45c07b Downloading 54.53MB
+ 9cef7f45c07b Downloading 54.53MB
+ 9cef7f45c07b Downloading 55.57MB
+ 9cef7f45c07b Downloading 55.57MB
+ 9cef7f45c07b Downloading 55.57MB
+ 9cef7f45c07b Downloading 56.62MB
+ 9cef7f45c07b Downloading 56.62MB
+ 9cef7f45c07b Downloading 56.62MB
+ 9cef7f45c07b Downloading 57.67MB
+ 9cef7f45c07b Downloading 57.67MB
+ 9cef7f45c07b Downloading 58.72MB
+ 9cef7f45c07b Downloading 58.72MB
+ 9cef7f45c07b Downloading 58.72MB
+ 9cef7f45c07b Downloading 59.77MB
+ 9cef7f45c07b Downloading 59.77MB
+ 9cef7f45c07b Downloading 59.77MB
+ 9cef7f45c07b Downloading 60.82MB
+ 9cef7f45c07b Downloading 60.82MB
+ 9cef7f45c07b Downloading 60.82MB
+ 9cef7f45c07b Downloading 61.87MB
+ 9cef7f45c07b Downloading 61.87MB
+ 9cef7f45c07b Downloading 61.87MB
+ 9cef7f45c07b Downloading 62.91MB
+ 9cef7f45c07b Downloading 62.91MB
+ 9cef7f45c07b Downloading 62.91MB
+ 9cef7f45c07b Downloading 63.96MB
+ 9cef7f45c07b Downloading 63.96MB
+ 9cef7f45c07b Downloading 63.96MB
+ 9cef7f45c07b Downloading 65.01MB
+ 9cef7f45c07b Downloading 65.01MB
+ 9cef7f45c07b Downloading 66.06MB
+ 9cef7f45c07b Downloading 66.06MB
+ 9cef7f45c07b Downloading 66.06MB
+ 9cef7f45c07b Downloading 67.11MB
+ 9cef7f45c07b Downloading 67.11MB
+ 9cef7f45c07b Downloading 67.11MB
+ 9cef7f45c07b Downloading 68.16MB
+ 9cef7f45c07b Downloading 68.16MB
+ 9cef7f45c07b Downloading 68.16MB
+ 9cef7f45c07b Downloading 69.21MB
+ 9cef7f45c07b Downloading 69.21MB
+ 9cef7f45c07b Downloading 69.21MB
+ 9cef7f45c07b Downloading 70.25MB
+ 9cef7f45c07b Downloading 70.25MB
+ 9cef7f45c07b Downloading 70.25MB
+ 9cef7f45c07b Downloading 71.3MB
+ 9cef7f45c07b Downloading 71.3MB
+ 9cef7f45c07b Downloading 71.3MB
+ 9cef7f45c07b Downloading 72.35MB
+ 9cef7f45c07b Downloading 72.35MB
+ 9cef7f45c07b Downloading 72.35MB
+ 9cef7f45c07b Downloading 73.4MB
+ 9cef7f45c07b Downloading 73.4MB
+ 9cef7f45c07b Downloading 73.4MB
+ 9cef7f45c07b Downloading 74.45MB
+ 9cef7f45c07b Downloading 74.45MB
+ 9cef7f45c07b Downloading 74.45MB
+ 9cef7f45c07b Downloading 75.5MB
+ 9cef7f45c07b Downloading 75.5MB
+ 9cef7f45c07b Downloading 76.55MB
+ 9cef7f45c07b Downloading 76.55MB
+ 9cef7f45c07b Downloading 76.55MB
+ 9cef7f45c07b Downloading 77.59MB
+ 9cef7f45c07b Downloading 77.59MB
+ 9cef7f45c07b Downloading 77.59MB
+ 9cef7f45c07b Downloading 78.64MB
+ 9cef7f45c07b Downloading 78.64MB
+ 9cef7f45c07b Downloading 78.64MB
+ 9cef7f45c07b Downloading 78.64MB
+ 9cef7f45c07b Downloading 79.69MB
+ 9cef7f45c07b Downloading 79.69MB
+ 9cef7f45c07b Downloading 79.69MB
+ 9cef7f45c07b Downloading 79.69MB
+ 9cef7f45c07b Downloading 80.74MB
+ 9cef7f45c07b Downloading 81.79MB
+ 9cef7f45c07b Downloading 81.79MB
+ 9cef7f45c07b Downloading 81.79MB
+ 9cef7f45c07b Downloading 81.79MB
+ 9cef7f45c07b Downloading 82.84MB
+ 9cef7f45c07b Downloading 82.84MB
+ 9cef7f45c07b Downloading 83.89MB
+ 9cef7f45c07b Downloading 83.89MB
+ 9cef7f45c07b Downloading 84.93MB
+ 9cef7f45c07b Downloading 84.93MB
+ 9cef7f45c07b Downloading 84.93MB
+ 9cef7f45c07b Downloading 85.98MB
+ 9cef7f45c07b Downloading 85.98MB
+ 9cef7f45c07b Downloading 85.98MB
+ 9cef7f45c07b Downloading 87.03MB
+ 9cef7f45c07b Downloading 87.03MB
+ 9cef7f45c07b Downloading 87.03MB
+ 9cef7f45c07b Downloading 88.08MB
+ 9cef7f45c07b Downloading 88.08MB
+ 9cef7f45c07b Downloading 88.08MB
+ 9cef7f45c07b Downloading 89.13MB
+ 9cef7f45c07b Downloading 89.13MB
+ 9cef7f45c07b Downloading 89.13MB
+ 9cef7f45c07b Downloading 90.18MB
+ 9cef7f45c07b Downloading 90.18MB
+ 9cef7f45c07b Downloading 90.18MB
+ 9cef7f45c07b Downloading 91.23MB
+ 9cef7f45c07b Downloading 91.23MB
+ 9cef7f45c07b Downloading 92.27MB
+ 9cef7f45c07b Downloading 92.27MB
+ 9cef7f45c07b Downloading 92.27MB
+ 9cef7f45c07b Downloading 92.27MB
+ 9cef7f45c07b Downloading 92.27MB
+ 9cef7f45c07b Downloading 93.32MB
+ 9cef7f45c07b Downloading 93.32MB
+ 9cef7f45c07b Downloading 94.37MB
+ 9cef7f45c07b Downloading 94.37MB
+ 9cef7f45c07b Downloading 95.42MB
+ 9cef7f45c07b Downloading 95.42MB
+ 9cef7f45c07b Downloading 95.42MB
+ 9cef7f45c07b Downloading 96.47MB
+ 9cef7f45c07b Downloading 96.47MB
+ 9cef7f45c07b Downloading 96.47MB
+ 9cef7f45c07b Downloading 97.52MB
+ 9cef7f45c07b Downloading 97.52MB
+ 9cef7f45c07b Downloading 97.52MB
+ 9cef7f45c07b Downloading 98.57MB
+ 9cef7f45c07b Downloading 98.57MB
+ 9cef7f45c07b Downloading 99.61MB
+ 9cef7f45c07b Downloading 99.61MB
+ 9cef7f45c07b Downloading 99.61MB
+ 9cef7f45c07b Downloading 100.7MB
+ 9cef7f45c07b Downloading 100.7MB
+ 9cef7f45c07b Downloading 100.7MB
+ 9cef7f45c07b Downloading 101.7MB
+ 9cef7f45c07b Downloading 101.7MB
+ 9cef7f45c07b Downloading 101.7MB
+ 9cef7f45c07b Downloading 102.8MB
+ 9cef7f45c07b Downloading 102.8MB
+ 9cef7f45c07b Downloading 102.8MB
+ 9cef7f45c07b Downloading 103.8MB
+ 9cef7f45c07b Downloading 103.8MB
+ 9cef7f45c07b Downloading 103.8MB
+ 9cef7f45c07b Downloading 104.9MB
+ 9cef7f45c07b Downloading 104.9MB
+ 9cef7f45c07b Downloading 104.9MB
+ 9cef7f45c07b Downloading 105.9MB
+ 9cef7f45c07b Downloading 105.9MB
+ 9cef7f45c07b Downloading 107MB
+ 9cef7f45c07b Downloading 107MB
+ 9cef7f45c07b Downloading 107MB
+ 9cef7f45c07b Downloading 108MB
+ 9cef7f45c07b Downloading 108MB
+ 9cef7f45c07b Downloading 108MB
+ 9cef7f45c07b Downloading 109.1MB
+ 9cef7f45c07b Downloading 109.1MB
+ 9cef7f45c07b Downloading 109.1MB
+ 9cef7f45c07b Downloading 110.1MB
+ 9cef7f45c07b Downloading 110.1MB
+ 9cef7f45c07b Downloading 110.1MB
+ 9cef7f45c07b Downloading 111.1MB
+ 9cef7f45c07b Downloading 111.7MB
+ 9cef7f45c07b Download complete 0B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 9cef7f45c07b Extracting 1B
+ 31172207f848 Pull complete 0B
+ 405e9d0db357 Pull complete 0B
+ ad3246baa219 Pull complete 0B
+ d057f33e4e5c Pull complete 0B
+ 9cef7f45c07b Pull complete 0B
+ Image postgres:16-alpine Pulled 
+ Image yourdockerhubuser/tm-backend:latest Building 
+ Image yourdockerhubuser/tm-frontend:latest Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.11kB done
+#1 DONE 0.0s
+
+#2 [backend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 399B done
+#2 DONE 0.0s
+
+#3 [frontend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 371B done
+#3 DONE 0.0s
+
+#4 [frontend internal] load metadata for docker.io/library/nginx:1.27-alpine
+#4 ...
+
+#5 [backend internal] load metadata for docker.io/library/node:20-alpine
+#5 DONE 2.3s
+
+#6 [backend internal] load .dockerignore
+#6 transferring context: 72B done
+#6 DONE 0.0s
+
+#7 [backend internal] load build context
+#7 transferring context: 41.48kB done
+#7 DONE 0.0s
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 done
+#8 sha256:13e45b12880fbbfe3554ecf6b70131ace701d0c2fd3e2fb9abb842ba2494cd40 0B / 1.26MB 0.2s
+#8 sha256:d17f077ada118cc762df373ff803592abf2dfa3ddafaa7381e364dd27a88fca7 0B / 4.20MB 0.2s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 0B / 43.55MB 0.2s
+#8 sha256:cd322d0ddd02673e6c24a2158d1f12f6ec7c6fd9c0dc67123244d0f0eb0f8806 443B / 443B 0.3s done
+#8 ...
+
+#4 [frontend internal] load metadata for docker.io/library/nginx:1.27-alpine
+#4 DONE 2.9s
+
+#9 [frontend internal] load .dockerignore
+#9 transferring context: 2B done
+#9 DONE 0.0s
+
+#10 [frontend internal] load build context
+#10 transferring context: 5.58kB done
+#10 DONE 0.0s
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 sha256:13e45b12880fbbfe3554ecf6b70131ace701d0c2fd3e2fb9abb842ba2494cd40 1.26MB / 1.26MB 0.7s done
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 3.15MB / 43.55MB 1.7s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 6.29MB / 43.55MB 2.7s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 9.44MB / 43.55MB 3.9s
+#8 sha256:d17f077ada118cc762df373ff803592abf2dfa3ddafaa7381e364dd27a88fca7 1.05MB / 4.20MB 4.2s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 12.58MB / 43.55MB 5.3s
+#8 sha256:d17f077ada118cc762df373ff803592abf2dfa3ddafaa7381e364dd27a88fca7 2.10MB / 4.20MB 5.4s
+#8 sha256:d17f077ada118cc762df373ff803592abf2dfa3ddafaa7381e364dd27a88fca7 3.15MB / 4.20MB 6.6s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 15.73MB / 43.55MB 6.8s
+#8 sha256:d17f077ada118cc762df373ff803592abf2dfa3ddafaa7381e364dd27a88fca7 4.20MB / 4.20MB 8.0s done
+#8 extracting sha256:d17f077ada118cc762df373ff803592abf2dfa3ddafaa7381e364dd27a88fca7 0.1s done
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 18.87MB / 43.55MB 8.3s
+#8 ...
+
+#11 [frontend 1/3] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#11 resolve docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10 0.0s done
+#11 sha256:9994ea1088e3f1d0eb3dea855f32e7e63742b2644c8611c124ba81bc3453047e 4.19MB / 16.03MB 9.2s
+#11 sha256:37aca2470cdaf48d251d9308c09dc8735b45ebcbefada46537c9989991b3fe6d 1.40kB / 1.40kB 2.4s done
+#11 sha256:1ab010a063387e697fc32bb43022532c0e275d2e51fb65c2ac541e082e610a33 1.21kB / 1.21kB 0.8s done
+#11 sha256:d3282d7e6b7633cf153dce0ca1c72b6ea574edb0b34351f848fb16b7d13c851f 957B / 957B 0.3s done
+#11 sha256:a4ce1202d74643d4e4ce15787afc2402a18802e3d7bfd0f6bf60c912b57eec1f 405B / 405B 1.3s done
+#11 sha256:e6557c42ebeaea010d8a8883fdacdc5a17dea1221416d0d980e206dd42dc7e29 627B / 627B 0.4s done
+#11 sha256:c60e446e49a0b607fd79968afdc54cedce67644990a3930925add6caf577779d 1.79MB / 1.79MB 3.5s done
+#11 sha256:6e771e15690e2fabf2332d3a3b744495411d6e0b00b2aea64419b58b0066cf81 0B / 3.99MB 1.8s
+#11 ...
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 22.02MB / 43.55MB 10.1s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 25.17MB / 43.55MB 12.0s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 28.31MB / 43.55MB 14.0s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 31.46MB / 43.55MB 15.2s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 34.60MB / 43.55MB 16.5s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 37.75MB / 43.55MB 17.9s
+#8 ...
+
+#11 [frontend 1/3] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#11 sha256:9994ea1088e3f1d0eb3dea855f32e7e63742b2644c8611c124ba81bc3453047e 14.68MB / 16.03MB 17.3s
+#11 sha256:6e771e15690e2fabf2332d3a3b744495411d6e0b00b2aea64419b58b0066cf81 3.99MB / 3.99MB 5.7s done
+#11 extracting sha256:6e771e15690e2fabf2332d3a3b744495411d6e0b00b2aea64419b58b0066cf81 0.1s done
+#11 extracting sha256:c60e446e49a0b607fd79968afdc54cedce67644990a3930925add6caf577779d 0.0s done
+#11 extracting sha256:e6557c42ebeaea010d8a8883fdacdc5a17dea1221416d0d980e206dd42dc7e29 done
+#11 extracting sha256:d3282d7e6b7633cf153dce0ca1c72b6ea574edb0b34351f848fb16b7d13c851f done
+#11 extracting sha256:a4ce1202d74643d4e4ce15787afc2402a18802e3d7bfd0f6bf60c912b57eec1f done
+#11 extracting sha256:1ab010a063387e697fc32bb43022532c0e275d2e51fb65c2ac541e082e610a33 done
+#11 extracting sha256:37aca2470cdaf48d251d9308c09dc8735b45ebcbefada46537c9989991b3fe6d done
+#11 ...
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 ...
+
+#11 [frontend 1/3] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#11 sha256:9994ea1088e3f1d0eb3dea855f32e7e63742b2644c8611c124ba81bc3453047e 16.03MB / 16.03MB 18.0s done
+#11 extracting sha256:9994ea1088e3f1d0eb3dea855f32e7e63742b2644c8611c124ba81bc3453047e 0.2s done
+#11 DONE 18.2s
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 ...
+
+#12 [frontend 2/3] COPY nginx.conf /etc/nginx/conf.d/default.conf
+#12 DONE 0.2s
+
+#13 [frontend 3/3] COPY index.html app.js style.css /usr/share/nginx/html/
+#13 DONE 0.0s
+
+#14 [frontend] exporting to image
+#14 exporting layers 0.0s done
+#14 exporting manifest sha256:86e2d3102d1b3bd726851bbbe1e4a80bf928d68721ccffa007f50614b79258fa done
+#14 exporting config sha256:1c442cbd75ef78dc84ab19210e30cfd5c7410db565f397a5c85c2bf1805f4f0a done
+#14 exporting attestation manifest sha256:495beccee813f298ca84d3ec4d9d6ca450ad4edc804813291e1c7c90ff1d0fb8 done
+#14 exporting manifest list sha256:4c1e4928c3e87c06eba82e951d74eed9dcc20521fa3d88797121f34037cc9368 done
+#14 naming to docker.io/yourdockerhubuser/tm-frontend:latest done
+#14 unpacking to docker.io/yourdockerhubuser/tm-frontend:latest done
+#14 DONE 0.1s
+
+#15 [frontend] resolving provenance for metadata file
+#15 DONE 0.0s
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 40.89MB / 43.55MB 19.2s
+#8 sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 43.55MB / 43.55MB 20.1s done
+#8 extracting sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d
+#8 extracting sha256:bda5d7ef971f8ede8ea80002d2ac886ef6807fe32cfe46c38704a7ba0429475d 0.4s done
+#8 DONE 20.6s
+
+#8 [backend 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#8 extracting sha256:13e45b12880fbbfe3554ecf6b70131ace701d0c2fd3e2fb9abb842ba2494cd40 0.0s done
+#8 extracting sha256:cd322d0ddd02673e6c24a2158d1f12f6ec7c6fd9c0dc67123244d0f0eb0f8806 done
+#8 DONE 20.6s
+
+#16 [backend 2/5] WORKDIR /app
+#16 DONE 0.0s
+
+#17 [backend 3/5] COPY package*.json ./
+#17 DONE 0.0s
+
+#18 [backend 4/5] RUN npm ci --omit=dev
+#18 0.614 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#18 0.948 
+#18 0.948 added 86 packages, and audited 87 packages in 831ms
+#18 0.948 
+#18 0.948 18 packages are looking for funding
+#18 0.948   run `npm fund` for details
+#18 0.949 
+#18 0.949 found 0 vulnerabilities
+#18 0.949 npm notice
+#18 0.949 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#18 0.949 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#18 0.949 npm notice To update run: npm install -g npm@12.2.3
+#18 0.949 npm notice
+#18 DONE 1.0s
+
+#19 [backend 5/5] COPY server.js ./
+#19 DONE 0.0s
+
+#20 [backend] exporting to image
+#20 exporting layers 0.2s done
+#20 exporting manifest sha256:268a4fddf24361d704d7188ae80d0d329f85542f1b50a717b1be2302fe180999 done
+#20 exporting config sha256:112a2f16be60b865d2b298b655848f9daa9e87eedb419772a1a67c914fab79c4 done
+#20 exporting attestation manifest sha256:25759d1f43fb44a0feb8e8b4417cb22e3ca000d3deb0dc46464e8929fd892fbf done
+#20 exporting manifest list sha256:91a678fd065af03ab39dd05fa374e86b13a26e7af73478b21b6cb539c9388f13 done
+#20 naming to docker.io/yourdockerhubuser/tm-backend:latest done
+#20 unpacking to docker.io/yourdockerhubuser/tm-backend:latest 0.1s done
+#20 DONE 0.3s
+
+#21 [backend] resolving provenance for metadata file
+#21 DONE 0.0s
+ Image yourdockerhubuser/tm-backend:latest Built 
+ Image yourdockerhubuser/tm-frontend:latest Built 
+ Volume devops-task-manager_pgdata Creating 
+ Network devops-task-manager_app-net Creating 
+ Volume devops-task-manager_pgdata Created 
+ Network devops-task-manager_app-net Created 
+ Container tm-postgres Creating 
+ Container tm-postgres Created 
+ Container tm-backend Creating 
+ Container tm-backend Created 
+ Container tm-frontend Creating 
+ Container tm-frontend Created 
+ Container tm-postgres Starting 
+ Container tm-postgres Started 
+ Container tm-postgres Waiting 
+ Container tm-postgres Healthy 
+ Container tm-backend Starting 
+ Container tm-backend Error response from daemon: ports are not available: exposing port TCP 0.0.0.0:5000 -> 127.0.0.1:0: listen tcp 0.0.0.0:5000: bind: address already in use 
+ Container tm-frontend not started: interrupted by the failure of Container tm-backend 
+Error response from daemon: ports are not available: exposing port TCP 0.0.0.0:5000 -> 127.0.0.1:0: listen tcp 0.0.0.0:5000: bind: address already in use

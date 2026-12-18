@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Manager - DevOps Project</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <h1>Task Manager</h1>
+      <p class="sub">3-tier app: Nginx frontend · Node.js API · PostgreSQL</p>
+    </header>
+
+    <form id="task-form">
+      <input id="task-input" type="text" placeholder="What needs to be done?" maxlength="200" required>
+      <button id="add-btn" type="submit">Add task</button>
+    </form>
+
+    <ul id="task-list"></ul>
+    <p id="empty" class="muted">No tasks yet. Add one above.</p>
+
+    <footer>
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">Checking backend…</span>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

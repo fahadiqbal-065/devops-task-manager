@@ -1,0 +1,29 @@
+# Non-secret settings shared by the backend
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: task-manager
+data:
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: tasksdb
+  PORT: "5000"
+---
+# SQL that runs the first time PostgreSQL starts
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: task-manager
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS tasks (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        done BOOLEAN NOT NULL DEFAULT false,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    INSERT INTO tasks (title, done) VALUES
+        ('Running on Kubernetes', true),
+        ('Scale the backend', false);

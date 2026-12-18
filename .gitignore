@@ -1,0 +1,25 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Env / secrets
+.env
+*.pem
+*.key
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+terraform/.terraform.lock.hcl
+crash.log
+
+# Ansible
+ansible/*.retry
+ansible/inventory.ini
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
