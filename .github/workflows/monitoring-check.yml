@@ -52,8 +52,15 @@ jobs:
             echo "backend targets up: $UP"; [ "$UP" != "0" ] && break; sleep 10
           done
           [ "$UP" != "0" ]
-          REQ=$(curl -s 'http://localhost:9090/api/v1/query' --data-urlencode 'query=sum(rate(http_requests_total{namespace="task-manager"}[1m]))' | jq -r '.data.result[0].value[1] // "0"')
-          echo "requests per second: $REQ"
+          kubectl get pod load-generator -n task-manager
+          for i in $(seq 1 18); do
+            REQ=$(curl -s 'http://localhost:9090/api/v1/query' --data-urlencode 'query=sum(rate(http_requests_total{namespace="task-manager"}[1m]))' | jq -r '.data.result[0].value[1] // "0"')
+            echo "requests per second: $REQ"; [ "$REQ" != "0" ] && break; sleep 10
+          done
+          [ "$REQ" != "0" ]
+          echo "CPU and memory per pod:"
+          curl -s 'http://localhost:9090/api/v1/query' --data-urlencode 'query=sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="task-manager",container!=""}[2m]))' | jq -r '.data.result[] | "\(.metric.pod) cpu=\(.value[1])"'
+          curl -s 'http://localhost:9090/api/v1/query' --data-urlencode 'query=sum by (pod) (container_memory_working_set_bytes{namespace="task-manager",container!=""})' | jq -r '.data.result[] | "\(.metric.pod) memory=\(.value[1])"'
           curl -s http://localhost:9090/api/v1/rules | jq -r '.data.groups[] | select(.name=="task-manager.rules") | .rules[].name'
           curl -s http://localhost:9090/api/v1/rules | grep -q TaskManagerBackendDown
 
