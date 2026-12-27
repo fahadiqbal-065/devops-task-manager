@@ -1,0 +1,47 @@
+# Jenkins configuration as code: admin user, settings and the pipeline job are created automatically.
+jenkins:
+  systemMessage: "Task Manager DevOps project - CI/CD with Jenkins"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD:-admin123}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: SONAR_HOST_URL
+            value: "http://sonarqube:9000"
+          - key: REGISTRY
+            value: "localhost:5050"
+unclassified:
+  location:
+    url: "http://localhost:8081/"
+jobs:
+  - script: >
+      pipelineJob('task-manager-pipeline') {
+        description('Checkout -> SonarQube -> Build -> Trivy -> UI tests -> Push -> Deploy')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${REPO_URL:-https://github.com/fahadiqbal-065/devops-task-manager.git}') }
+                branches('*/${REPO_BRANCH:-main}')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

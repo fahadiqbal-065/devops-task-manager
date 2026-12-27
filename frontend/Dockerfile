@@ -1,4 +1,7 @@
-FROM nginx:1.27-alpine
+FROM nginx:stable-alpine
+
+# Pick up the latest security fixes for the OS packages
+RUN apk upgrade --no-cache
 
 # Nginx config: serves the static site and proxies /api to the backend
 COPY nginx.conf /etc/nginx/conf.d/default.conf

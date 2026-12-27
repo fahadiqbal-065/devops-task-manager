@@ -1,0 +1,45 @@
+# Helm values for kube-prometheus-stack (Prometheus + Grafana + Alertmanager + exporters).
+# Installed in its own "monitoring" namespace, separate from the app and the CI/CD pipeline,
+# so monitoring keeps working even if the pipeline fails.
+grafana:
+  adminPassword: admin123
+  defaultDashboardsTimezone: browser
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+
+prometheus:
+  prometheusSpec:
+    # Pick up every PodMonitor / ServiceMonitor / PrometheusRule, not only ones labelled for this Helm release
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 2d
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+
+# These control-plane parts are not reachable in Minikube and would only show as "down"
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false

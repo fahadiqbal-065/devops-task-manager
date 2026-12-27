@@ -1,0 +1,53 @@
+# Alert rules for the Task Manager app (Module 7). Shown in Prometheus (Alerts) and sent to Alertmanager.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: task-manager-alerts
+  namespace: monitoring
+spec:
+  groups:
+    - name: task-manager.rules
+      rules:
+        - alert: TaskManagerBackendDown
+          expr: absent(up{namespace="task-manager", pod=~"backend-.*"} == 1)
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Task Manager backend is down"
+            description: "No backend pod has answered Prometheus for 1 minute. The app cannot serve requests."
+
+        - alert: TaskManagerHighCPU
+          expr: |
+            sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="task-manager", container!="", container!="POD"}[2m]))
+              /
+            sum by (pod) (kube_pod_container_resource_limits{namespace="task-manager", resource="cpu"})
+              > 0.8
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High CPU on {{ $labels.pod }}"
+            description: "{{ $labels.pod }} is using {{ $value | humanizePercentage }} of its CPU limit."
+
+        - alert: TaskManagerHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{namespace="task-manager", status=~"5.."}[5m]))
+              /
+            sum(rate(http_requests_total{namespace="task-manager"}[5m]))
+              > 0.05
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "More than 5% of API requests are failing"
+            description: "The backend is returning server errors (5xx) for {{ $value | humanizePercentage }} of requests."
+
+        - alert: TaskManagerPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="task-manager"}[10m]) > 2
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} keeps restarting"
+            description: "{{ $labels.container }} in {{ $labels.pod }} restarted more than 2 times in 10 minutes."
