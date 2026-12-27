@@ -1,167 +1,114 @@
-# 50% Demo Guide: what to do tonight and show tomorrow
+# Final presentation guide (full project, about 15 minutes)
 
-**What counts as the 50%:** Modules 1–4 complete (Git/GitHub, Docker, Kubernetes, Terraform + Ansible), and Module 5 started (a working GitHub Actions pipeline).
+## Before class (20 min)
 
----
+1. Open Docker Desktop and wait until it's running.
+2. Start the CI tools and Kubernetes:
+   ```bash
+   cd ~/Developer/devops-task-manager
+   docker compose -f ci/docker-compose.ci.yml up -d
+   minikube start
+   kubectl get pods -n task-manager      # all Running
+   kubectl get pods -n monitoring        # all Running
+   bash monitoring/load-test.sh start
+   ```
+3. In two extra Terminal tabs, keep these running:
+   ```bash
+   kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80
+   kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-prometheus 9090:9090
+   ```
+4. Open these browser tabs, in this order, and close personal tabs:
+   - GitHub repo (README with the diagram)
+   - GitHub **Actions** → the latest green **CI/CD Pipeline** run on `main`
+   - Jenkins http://localhost:8081 → task-manager-pipeline
+   - SonarQube http://localhost:9000 → the project
+   - Grafana http://localhost:3000 → Task Manager - Application Overview
+   - Prometheus http://localhost:9090 → Alerts
+5. Have your report with all screenshots open as a backup.
 
-## Part A: Install tools (skip what you already have)
+## The presentation
 
-| Tool | Windows | Check |
-|------|---------|-------|
-| Git | https://git-scm.com | `git --version` |
-| Docker Desktop | https://www.docker.com/products/docker-desktop | `docker --version` |
-| Minikube | `winget install Kubernetes.minikube` | `minikube version` |
-| kubectl | `winget install Kubernetes.kubectl` | `kubectl version --client` |
-| Terraform | `winget install Hashicorp.Terraform` | `terraform -version` |
-| AWS CLI | `winget install Amazon.AWSCLI` | `aws --version` |
-| Ansible | Only runs on Linux/macOS: on Windows use WSL (`wsl --install`, then `sudo apt install ansible`) | `ansible --version` |
+**1. Introduction (1 min)**
+> "My project is a 3-tier Task Manager app (Nginx frontend, Node.js backend, PostgreSQL database) with a complete DevOps setup. All 8 modules are done."
 
----
+Show the README architecture diagram and walk along it: developer pushes → pipeline → registry → Kubernetes → monitoring.
 
-## Part B: Module 1: Git & GitHub (≈15 min)
+**2. Modules 1–4, quick recap (2 min)**
+- GitHub: branches main/dev/feature, PRs #1–#3 merged with reviews.
+- Docker: Dockerfiles, docker-compose, images in GitHub Container Registry (**Packages** on the repo page).
+- Kubernetes: `kubectl get all -n task-manager`, then `kubectl scale deployment backend -n task-manager --replicas=5` and delete a pod to show self-healing.
+- Terraform + Ansible: show `terraform/main.tf` and `ansible/playbook.yml`, and the screenshots from the AWS run.
 
-1. On GitHub, create a new **empty** repo called `devops-task-manager` (no README).
-2. Unzip the project, open a terminal in the folder:
+**3. CI/CD pipeline, Module 5 (3 min)**
+> "The pipeline runs automatically on every push and pull request, in GitHub Actions and in Jenkins, with the same stages."
 
+Show the GitHub Actions run graph:
+> "First SonarQube checks the code, then the images are built, Trivy scans them, the UI tests run, and only if everything passes are the images pushed to the registry and deployed to Kubernetes."
+
+Show the run summary (SonarQube table, Trivy results, deployed pods). Then show Jenkins: Stage View with 7 green stages, and click **Build Now** if there's time (about 5 minutes).
+
+**4. Testing, Module 6 (2 min)**
+> "I wrote 9 Playwright tests and 2 Selenium tests for the main user flows: open the app, add a task, see it saved after reload, mark it done, delete it, and empty tasks are rejected."
+
+Show `tests/e2e/tests/tasks.spec.js` briefly, then the Jenkins **Test Result** page and the **Playwright Report**.
+> "If any test fails, the pipeline stops and nothing is pushed or deployed."
+
+**5. DevSecOps, Module 8 (2 min)**
+- SonarQube: quality gate **Passed**, the issues and security hotspots.
+  > "SonarQube also checks the Dockerfiles, Kubernetes files and Terraform. It found real problems in my Terraform: the EC2 server allowed the old insecure metadata service, so the pipeline failed. I fixed it by requiring IMDSv2 and encrypting the disk."
+- Trivy: show the report.
+  > "Trivy scans both images. The build fails on any critical vulnerability that has a fix. To pass it I updated to Node 22, applied OS updates and removed npm from the running image."
+
+**6. Monitoring, Module 7 (3 min)**
+> "Monitoring runs in its own namespace, separate from the app and from Jenkins, so it keeps working even if the pipeline fails."
+
+`kubectl get pods -n monitoring`, then the Grafana dashboard: requests per second, response time, CPU and memory per pod, container health.
+
+Live alert demo:
 ```bash
-git init
-git add .
-git commit -m "Initial commit: 3-tier task manager app"
-git branch -M main
-git remote add origin https://github.com/<your-username>/devops-task-manager.git
-git push -u origin main
+kubectl scale deployment backend -n task-manager --replicas=0
+```
+> "I've stopped the backend. In about a minute the TaskManagerBackendDown alert fires."
 
-# dev branch
-git checkout -b dev
-git push -u origin dev
+Show Prometheus → Alerts (pending → firing) and Grafana "Backend pods up" = 0. Then:
+```bash
+kubectl scale deployment backend -n task-manager --replicas=3
 ```
 
-3. **Make a feature branch and pull request** (this is what the teacher wants to see):
+**7. Wrap-up (30 sec)**
+> "So a push to GitHub is checked by SonarQube, built, scanned by Trivy, tested with Playwright and Selenium, pushed to the registry and deployed to Kubernetes automatically, and Prometheus and Grafana monitor it separately. The cloud setup is created by Terraform and configured by Ansible, with nothing done by hand."
 
-```bash
-git checkout -b feature/k8s-scaling dev
-# make a small change, e.g. in k8s/04-backend.yaml change replicas: 2 -> 3
-git add .
-git commit -m "Increase backend replicas to 3"
-git push -u origin feature/k8s-scaling
-```
+## Requirements checklist
 
-4. On GitHub: **Pull requests → New → base: `dev` ← compare: `feature/k8s-scaling`** → create.
-   Ask a group member to approve it (or add a review comment yourself), then **Merge**.
-5. Optional but good: **Settings → Branches → Add rule** for `main`: "Require a pull request before merging".
+| Brief says | Where it is |
+|---|---|
+| Branches, PRs, code review, README | GitHub: main/dev/feature, PRs #1–#3, README.md |
+| Dockerfiles, docker-compose | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` |
+| Push images to a registry | GitHub Container Registry (pipeline), local registry (Jenkins) |
+| Run on cloud (EC2) | Terraform + Ansible run, screenshots in report |
+| Deployments, Services, ConfigMaps, Secrets, persistent volume | `k8s/` |
+| Scaling + self-healing | `kubectl scale`, delete pod demo |
+| Terraform (EC2, VPC, security groups) | `terraform/main.tf` |
+| Ansible (Docker, packages, users, deploy app) | `ansible/playbook.yml` |
+| Pipeline on every push/PR: checkout, build, tests, scans, push, deploy | `.github/workflows/pipeline.yml`, `Jenkinsfile` |
+| UI tests for main flows, run in CI, stop on failure | `tests/e2e`, `tests/selenium` |
+| Prometheus metrics (CPU, memory, requests, response time, health) | `backend/server.js` `/metrics`, `monitoring/` |
+| Grafana dashboards | `monitoring/grafana-dashboard.yaml` |
+| At least one alert | `monitoring/alerts.yaml` (4 alerts) |
+| Monitoring separate from CI/CD | `monitoring` namespace |
+| SonarQube + Trivy as pipeline stages, fail on critical | `ci/sonar-check.sh`, `ci/trivy-scan.sh` |
 
-📸 Screenshots: branches page, the merged PR with review, commit history.
+## Questions your teacher may ask
 
----
-
-## Part C: Module 2: Docker (≈15 min)
-
-```bash
-docker compose up -d --build
-docker compose ps
-docker images | findstr tm-          # Linux/Mac: grep tm-
-```
-
-Open http://localhost:8080 → add a task, mark it done, delete one.
-
-Push to Docker Hub:
-```bash
-docker login
-$env:DOCKERHUB_USER="<your-dockerhub-username>"   # PowerShell
-docker compose build
-docker compose push backend frontend
-```
-
-📸 Screenshots: `docker compose ps`, the app in the browser, your Docker Hub repositories page.
-
-Stop it afterwards (frees port 8080 for later): `docker compose down`
-
----
-
-## Part D: Module 3: Kubernetes on Minikube (≈20 min)
-
-```bash
-minikube start --driver=docker
-minikube image build -t tm-backend:v1 ./backend
-minikube image build -t tm-frontend:v1 ./frontend
-kubectl apply -f k8s/
-kubectl get pods -n task-manager -w          # wait until all are Running + 1/1, then Ctrl+C
-minikube service frontend -n task-manager
-```
-
-> On Windows with the Docker driver, keep the `minikube service` terminal open: it creates the tunnel.
-
-**Live demo for the teacher (the impressive part):**
-
-| Show | Command | What they see |
-|------|---------|---------------|
-| All resources | `kubectl get all -n task-manager` | 2 frontend, 2 backend, 1 postgres pod + services |
-| ConfigMap & Secret | `kubectl get configmap,secret -n task-manager` | Config kept out of the image |
-| Persistent volume | `kubectl get pvc -n task-manager` | `Bound` 1Gi volume |
-| Scaling | `kubectl scale deployment backend -n task-manager --replicas=5` then `kubectl get pods -n task-manager` | 5 backend pods; refresh the browser and the "served by" name changes |
-| Self-healing | `kubectl delete pod -n task-manager -l app=backend --wait=false` then `kubectl get pods -n task-manager -w` | Pods terminate and new ones start automatically |
-| Data survives | Add a task → `kubectl delete pod -n task-manager -l app=postgres` → wait → refresh | Task is still there (PVC) |
-
-📸 Screenshots: `kubectl get all`, pods after scaling, self-healing, the app via Minikube.
-
----
-
-## Part E: Module 4: Terraform + Ansible on AWS (≈30 min)
-
-⚠️ Use a free-tier account, and run `terraform destroy` after you've taken screenshots / after the demo.
-
-```bash
-aws configure                                   # access key, secret, region us-east-1
-ssh-keygen -t rsa -b 4096                       # press Enter for defaults (skip if you have a key)
-
-cd terraform
-copy terraform.tfvars.example terraform.tfvars  # Linux/WSL: cp
-# edit terraform.tfvars: my_ip_cidr = "<your ip>/32"  (get it from https://ifconfig.me)
-terraform init
-terraform plan
-terraform apply                                 # type yes
-```
-
-Then Ansible (from WSL on Windows; open WSL in the same project folder):
-```bash
-cd ansible
-chmod 600 ~/.ssh/id_rsa
-ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini playbook.yml
-```
-
-When it finishes, open the `app_url` that Terraform printed. **No step on the server was done by hand.**
-
-**WSL tip:** if your SSH key was made in Windows, copy it into WSL first:
-`cp /mnt/c/Users/<you>/.ssh/id_rsa* ~/.ssh/ && chmod 600 ~/.ssh/id_rsa`
-and in `terraform.tfvars` point both key paths at the same key Ansible will use.
-
-📸 Screenshots: `terraform apply` output, the EC2 instance + VPC in the AWS console, the Ansible run summary (`ok=… changed=… failed=0`), the app on the EC2 public IP.
-
----
-
-## Part F: Module 5 head-start: GitHub Actions (≈5 min)
-
-It already runs when you push. On GitHub open **Actions → CI** → the latest run should be green ✅. Click into it to show each step.
-
-📸 Screenshot: the green pipeline run with its steps.
-
----
-
-## Suggested presentation order (≈10 minutes)
-
-1. **Architecture** (1 min): show the diagram in the README on GitHub; explain the 3 tiers and that each runs in its own container.
-2. **GitHub** (1 min): branches (main / dev / feature), a merged PR with review, README.
-3. **Docker** (2 min): Dockerfiles, docker-compose.yml, app running at localhost:8080, images on Docker Hub.
-4. **Kubernetes** (3 min): `kubectl get all`, scale to 5, delete a pod and watch it come back, data survives a DB pod restart.
-5. **Terraform + Ansible** (2 min): walk through `main.tf` and `playbook.yml`, show the AWS console + app on EC2 (or screenshots if you already destroyed it).
-6. **Pipeline** (1 min): green GitHub Actions run.
-7. **Next 50%** (30 sec): Playwright tests, SonarQube + Trivy stages, Jenkins pipeline, Prometheus + Grafana in a separate `monitoring` namespace. The backend already exposes `/metrics`.
-
-## Questions the teacher may ask
-
-- **Why does Nginx proxy `/api`?** The browser only talks to one origin, so no CORS problems, and the backend isn't exposed directly.
-- **Liveness vs readiness probe?** Liveness (`/api/live`) restarts a stuck container. Readiness (`/api/health`) only sends traffic once the DB is reachable.
-- **Why `strategy: Recreate` for Postgres?** The volume is ReadWriteOnce: only one pod can mount it, so the old pod must stop before the new one starts.
-- **ConfigMap vs Secret?** ConfigMap holds normal settings (DB host, port). Secret holds the username/password and is kept separate from the image and code.
-- **Why Terraform *and* Ansible?** Terraform creates infrastructure (VPC, firewall, server). Ansible configures what runs on the server (Docker, app).
-- **Where does the state go?** `terraform.tfstate` is local and git-ignored. In a team it would go to an S3 backend.
+| Question | Short answer |
+|---|---|
+| Why does the pipeline fail on critical issues? | So insecure or broken code never reaches the registry or the cluster. It happened: SonarQube failed the build on my Terraform until I fixed it. |
+| Why GitHub Container Registry and not Docker Hub? | It's a container registry like Docker Hub, built into GitHub, so the pipeline can push with its own token without storing a separate password. |
+| How do the tests run in the pipeline? | The pipeline starts all 3 tiers with Docker, then Playwright and Selenium open the app in a headless Chrome and click through it like a user. |
+| What does Trivy check? | Known vulnerabilities (CVEs) in the OS packages and libraries inside each image, and misconfigurations in Dockerfiles, Kubernetes and Terraform files. |
+| What does SonarQube check? | Bugs, code smells, security issues and hotspots in the JavaScript, HTML, CSS and infrastructure code, plus a quality gate. |
+| How does Prometheus get the app's metrics? | The backend exposes `/metrics` using prom-client. A PodMonitor tells Prometheus to scrape every backend pod every 15 seconds. |
+| Where do CPU and memory come from? | From cAdvisor in the kubelet and from kube-state-metrics, which kube-prometheus-stack installs. |
+| Why is monitoring in a separate namespace? | So it's independent of the app and the pipeline: if a deploy or the pipeline fails, monitoring keeps running and can alert us. |
+| Why the same stages in Jenkins and GitHub Actions? | The brief lists both tools. GitHub Actions runs in the cloud on every push; Jenkins shows the same pipeline on our own server. |
+| How does Jenkins get configured? | Configuration as code (JCasC): the admin user, settings and the pipeline job are created from `ci/jenkins/casc.yaml` when it starts. |
