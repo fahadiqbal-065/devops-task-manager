@@ -21,7 +21,7 @@ services:
 
   backend:
     build: ./backend
-    image: ${DOCKERHUB_USER:-yourdockerhubuser}/tm-backend:${TAG:-latest}
+    image: ${IMAGE_PREFIX:-taskmanager}/tm-backend:${TAG:-latest}
     container_name: tm-backend
     environment:
       PORT: 5000
@@ -40,7 +40,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: ${DOCKERHUB_USER:-yourdockerhubuser}/tm-frontend:${TAG:-latest}
+    image: ${IMAGE_PREFIX:-taskmanager}/tm-frontend:${TAG:-latest}
     container_name: tm-frontend
     depends_on:
       - backend

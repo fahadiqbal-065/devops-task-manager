@@ -5,7 +5,7 @@ metadata:
   namespace: task-manager
   labels: { app: backend, tier: application }
 spec:
-  replicas: 2
+  replicas: 3
   selector:
     matchLabels: { app: backend }
   template:
@@ -23,7 +23,8 @@ spec:
           image: tm-backend:v1
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 5000
+            - name: http
+              containerPort: 5000
           envFrom:
             - configMapRef: { name: app-config }
             - secretRef: { name: db-secret }
