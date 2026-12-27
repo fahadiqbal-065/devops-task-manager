@@ -75,7 +75,7 @@ flowchart LR
 ├── Jenkinsfile               Jenkins pipeline
 ├── .github/workflows/        GitHub Actions pipeline + checks
 ├── monitoring/               Prometheus, Grafana, alerts (kube-prometheus-stack)
-└── docs/                     Demo guide
+└── docs/                     Presentation guide (DEMO-GUIDE.md), Mac screenshot steps (FINAL-STEPS.md)
 ```
 
 ## Modules
