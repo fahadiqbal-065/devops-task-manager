@@ -12,6 +12,14 @@ const PHASE = process.env.PHASE || 'normal';
   // Grafana accepts basic auth, so every page is opened already signed in
   const { b, ctx } = await browser({ extraHTTPHeaders: { Authorization: 'Basic ' + Buffer.from('admin:admin123').toString('base64') } });
   const page = await ctx.newPage();
+  const plain = await b.newContext({ viewport: { width: 1600, height: 1000 } });
+  const prom = await plain.newPage();
+  async function promShot(url, name, text) {
+    await go(prom, url, 3000);
+    if (text) await prom.getByText(text).first().waitFor({ timeout: 30000 }).catch(() => console.log('text not found: ' + text));
+    await prom.waitForTimeout(2000);
+    await shot(prom, name);
+  }
 
   if (PHASE === 'normal') {
     await go(page, `${G}/d/task-manager/task-manager-application-overview?orgId=1&from=now-15m&to=now`);
@@ -31,21 +39,23 @@ const PHASE = process.env.PHASE || 'normal';
     await go(page, `${G}/dashboards`);
     await shot(page, '22-grafana-dashboards-list', { wait: 3000 });
 
-    await go(page, `${P}/targets?search=task-manager`);
-    await shot(page, '23-prometheus-targets', { wait: 4000 });
-
-    await go(page, `${P}/alerts?search=TaskManager`);
-    await shot(page, '24-prometheus-alert-rules', { wait: 4000 });
+    await promShot(`${P}/targets?search=task-manager`, '23-prometheus-targets', 'task-manager');
+    await promShot(`${P}/alerts?search=TaskManager`, '24-prometheus-alert-rules', 'TaskManagerBackendDown');
 
     const q = 'sum by (route) (rate(http_requests_total{namespace="task-manager"}[1m]))';
-    await go(page, `${P}/query?g0.expr=${encodeURIComponent(q)}&g0.tab=graph&g0.range_input=15m`);
-    await shot(page, '25-prometheus-request-rate-query', { wait: 5000 });
+    await promShot(`${P}/query?g0.expr=${encodeURIComponent(q)}&g0.tab=graph&g0.range_input=15m`, '25-prometheus-request-rate-query', 'route');
   } else {
-    await go(page, `${P}/alerts?search=TaskManager`);
-    await shot(page, '30-prometheus-alert-firing', { wait: 4000 });
+    await promShot(`${P}/alerts?search=TaskManagerBackendDown`, '30-prometheus-alert-firing', 'TaskManagerBackendDown');
+    const pr = prom.getByText('TaskManagerBackendDown').first();
+    await pr.click().catch(() => {});            // open the rule to show the firing alert details
+    await prom.waitForTimeout(2000);
+    await shot(prom, '30b-prometheus-alert-firing-details');
 
-    await go(page, `${A}/#/alerts`);
-    await shot(page, '31-alertmanager-alert', { wait: 4000 });
+    await go(prom, `${A}/#/alerts?filter=${encodeURIComponent('{alertname="TaskManagerBackendDown"}')}`, 3000);
+    await prom.getByText(/Expand all groups|^\+$/).first().click().catch(() => {});
+    await prom.locator('button:has-text("+"), a:has-text("+")').evaluateAll((els) => els.forEach((e) => e.click())).catch(() => {});
+    await prom.waitForTimeout(2000);
+    await shot(prom, '31-alertmanager-alert');
 
     await go(page, `${G}/d/task-manager/task-manager-application-overview?orgId=1&from=now-15m&to=now`);
     await shot(page, '32-grafana-backend-down', { wait: 8000 });
