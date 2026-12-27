@@ -1,6 +1,6 @@
 // Screenshots of Jenkins, SonarQube, the registry and the staging app after a Jenkins build.
 const fs = require('fs');
-const { browser, shot, terminal, tryGoto } = require('./lib');
+const { browser, go, shot, terminal, tryGoto } = require('./lib');
 
 const J = 'http://localhost:8081';
 const JOB = `${J}/job/task-manager-pipeline`;
@@ -43,28 +43,29 @@ const N = process.env.BUILD_NO || '1';
   await terminal(ctx, '08-jenkins-console-summary', `Jenkins build #${N} - console output (key lines)`, pick.join('\n'));
 
   // ---- SonarQube
-  await page.goto('http://localhost:9000/sessions/new', { waitUntil: 'networkidle' });
-  await page.fill('#login', 'admin');
-  await page.fill('#password', process.env.SONAR_ADMIN_PASSWORD || 'DevOps-Project-2026!');
+  await go(page, 'http://localhost:9000/sessions/new', 3000);
+  await page.locator('input[name="login"], input#login, input#login-input, input[type="text"]').first().fill('admin');
+  await page.locator('input[type="password"]').first().fill(process.env.SONAR_ADMIN_PASSWORD || 'DevOps-Project-2026!');
   await page.keyboard.press('Enter');
-  await page.waitForLoadState('networkidle');
+  await page.waitForURL((u) => !u.pathname.includes('/sessions/'), { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(3000);
+  await shot(page, '09a-sonarqube-after-login');
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');   // close "what's new" popups
 
-  await page.goto('http://localhost:9000/dashboard?id=devops-task-manager', { waitUntil: 'networkidle' });
+  await go(page, 'http://localhost:9000/dashboard?id=devops-task-manager', 2000);
   for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
   await shot(page, '09-sonarqube-overview', { wait: 4000 });
   const overall = page.getByText('Overall Code', { exact: false }).first();
   if (await overall.count()) { await overall.click().catch(() => {}); await shot(page, '10-sonarqube-overall-code', { wait: 3000 }); }
 
-  await page.goto('http://localhost:9000/project/issues?id=devops-task-manager&resolved=false', { waitUntil: 'networkidle' });
+  await go(page, 'http://localhost:9000/project/issues?id=devops-task-manager&resolved=false', 2000);
   for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
   await shot(page, '11-sonarqube-issues', { wait: 4000 });
 
-  await page.goto('http://localhost:9000/security_hotspots?id=devops-task-manager', { waitUntil: 'networkidle' });
+  await go(page, 'http://localhost:9000/security_hotspots?id=devops-task-manager', 2000);
   await shot(page, '12-sonarqube-security-hotspots', { wait: 4000 });
 
-  await page.goto('http://localhost:9000/project/activity?id=devops-task-manager', { waitUntil: 'networkidle' });
+  await go(page, 'http://localhost:9000/project/activity?id=devops-task-manager', 2000);
   await shot(page, '13-sonarqube-activity', { wait: 3000 });
 
   // ---- Registry + staging deploy
@@ -74,7 +75,7 @@ const N = process.env.BUILD_NO || '1';
   await terminal(ctx, '14-registry-images', 'Container registry (localhost:5050) - pushed by Jenkins',
     `$ curl http://localhost:5050/v2/_catalog\n${cat}\n$ curl http://localhost:5050/v2/tm-backend/tags/list\n${tagsB}\n$ curl http://localhost:5050/v2/tm-frontend/tags/list\n${tagsF}`);
 
-  await page.goto('http://localhost:8090', { waitUntil: 'networkidle' });
+  await go(page, 'http://localhost:8090');
   await page.waitForSelector('#status-text:has-text("Backend OK")', { timeout: 20000 }).catch(() => {});
   await shot(page, '15-staging-app-deployed-by-jenkins');
 

@@ -6,10 +6,26 @@ const { chromium } = require('@playwright/test');
 const OUT = process.env.SHOT_DIR || 'screenshots';
 fs.mkdirSync(OUT, { recursive: true });
 
-async function browser() {
+async function browser(extra = {}) {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
+  const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, ...extra });
   return { b, ctx };
+}
+
+// Open a page, retrying if a redirect interrupts the navigation
+async function go(page, url, settle = 1000) {
+  for (let i = 0; i < 4; i++) {
+    try {
+      await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(settle);
+      return;
+    } catch (e) {
+      console.log(`retry ${url}: ${e.message.split('\n')[0]}`);
+      await page.waitForTimeout(3000);
+    }
+  }
+  throw new Error(`Could not open ${url}`);
 }
 
 async function shot(page, name, { full = false, wait = 1500 } = {}) {
@@ -44,4 +60,4 @@ async function tryGoto(page, urls) {
   return null;
 }
 
-module.exports = { browser, shot, terminal, tryGoto, OUT };
+module.exports = { browser, go, shot, terminal, tryGoto, OUT };
