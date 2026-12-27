@@ -7,6 +7,9 @@ on:
   push:
     branches: [main, dev]
     paths: ["monitoring/**", "k8s/**", ".github/workflows/monitoring-check.yml"]
+  pull_request:
+    branches: [main, dev]
+    paths: ["monitoring/**", "k8s/**", ".github/workflows/monitoring-check.yml"]
 
 jobs:
   monitoring:

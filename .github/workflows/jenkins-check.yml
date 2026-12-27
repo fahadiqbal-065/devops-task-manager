@@ -6,6 +6,9 @@ on:
   push:
     branches: [main, dev]
     paths: ["ci/**", "Jenkinsfile", ".github/workflows/jenkins-check.yml"]
+  pull_request:
+    branches: [main, dev]
+    paths: ["ci/**", "Jenkinsfile", ".github/workflows/jenkins-check.yml"]
 
 jobs:
   jenkins:
