@@ -35,9 +35,9 @@ pipeline {
         sh '''
           export SONAR_TOKEN=$(bash ci/sonar-setup.sh)
           docker run --rm --user root --network ci-net $VOLS -w "$WORKSPACE" \
-            -e SONAR_HOST_URL -e SONAR_TOKEN -e SONAR_USER_HOME=/tmp/.sonar \
+            -e SONAR_HOST_URL -e SONAR_TOKEN -e SONAR_USER_HOME="$WORKSPACE/.sonar-cache" \
             sonarsource/sonar-scanner-cli:latest \
-            -Dsonar.projectBaseDir="$WORKSPACE" \
+            -Dsonar.projectBaseDir="$WORKSPACE" -Dsonar.working.directory="$WORKSPACE/.scannerwork" \
             -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
           bash ci/sonar-check.sh
         '''

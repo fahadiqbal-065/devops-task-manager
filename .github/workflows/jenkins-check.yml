@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 45
     env:
       REPO_URL: https://github.com/${{ github.repository }}.git
-      REPO_BRANCH: ${{ github.ref_name }}
+      REPO_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 

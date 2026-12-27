@@ -9,6 +9,7 @@ import time
 
 import pytest
 from selenium import webdriver
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
@@ -34,13 +35,34 @@ def task_items(driver):
     return driver.find_elements(By.CSS_SELECTOR, "[data-testid='task-item']")
 
 
+def task_titles(driver):
+    """Text of every task. The list is redrawn after each change, so retry if an element goes stale."""
+    for _ in range(10):
+        try:
+            return [i.text for i in task_items(driver)]
+        except StaleElementReferenceException:
+            time.sleep(0.2)
+    return []
+
+
+def click_delete(driver, title):
+    for _ in range(20):
+        try:
+            item = next(i for i in task_items(driver) if title in i.text)
+            item.find_element(By.CSS_SELECTOR, "button.delete").click()
+            return
+        except (StaleElementReferenceException, StopIteration):
+            time.sleep(0.25)
+    raise AssertionError(f"Could not delete task {title!r}")
+
+
 def test_page_title(driver):
     driver.get(BASE_URL)
     assert "Task Manager" in driver.title
 
 
 def test_add_and_delete_task(driver):
-    wait = WebDriverWait(driver, 15)
+    wait = WebDriverWait(driver, 15, ignored_exceptions=[StaleElementReferenceException])
     title = f"Selenium task {int(time.time())}"
 
     driver.get(BASE_URL)
@@ -49,9 +71,8 @@ def test_add_and_delete_task(driver):
     driver.find_element(By.ID, "add-btn").click()
 
     # The new task appears in the list
-    wait.until(lambda d: any(title in i.text for i in task_items(d)))
+    wait.until(lambda d: any(title in t for t in task_titles(d)))
 
     # Delete it again
-    item = next(i for i in task_items(driver) if title in i.text)
-    item.find_element(By.CSS_SELECTOR, "button.delete").click()
-    wait.until(lambda d: all(title not in i.text for i in task_items(d)))
+    click_delete(driver, title)
+    wait.until(lambda d: all(title not in t for t in task_titles(d)))
