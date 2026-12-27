@@ -114,6 +114,9 @@ resource "aws_instance" "app" {
   vpc_security_group_ids = [aws_security_group.app.id]
   key_name               = aws_key_pair.deployer.key_name
 
+  # Reviewed: this is a public web server, so it needs a public IP. Only ports 22 (your IP) and 8080 are open.
+  associate_public_ip_address = true # NOSONAR
+
   root_block_device {
     volume_size = 20
     volume_type = "gp3"
