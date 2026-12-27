@@ -1,0 +1,76 @@
+# Checks the monitoring setup (Module 7) on a throwaway Kubernetes cluster:
+# app deployed -> Prometheus scrapes it -> dashboard loaded in Grafana -> "app down" alert fires.
+name: Monitoring check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+    paths: ["monitoring/**", "k8s/**", ".github/workflows/monitoring-check.yml"]
+
+jobs:
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: monitoring-check
+
+      - name: Build app images and load them into the cluster
+        run: |
+          docker build -t tm-backend:v1 ./backend
+          docker build -t tm-frontend:v1 ./frontend
+          kind load docker-image tm-backend:v1 tm-frontend:v1 --name monitoring-check
+
+      - name: Deploy the app
+        run: |
+          kubectl apply -f k8s/
+          for d in postgres backend frontend; do kubectl rollout status deployment/$d -n task-manager --timeout=300s; done
+
+      - uses: azure/setup-helm@v4
+
+      - name: Install monitoring stack
+        run: bash monitoring/install.sh
+
+      - name: Send some traffic
+        run: |
+          bash monitoring/load-test.sh start
+          sleep 60
+
+      - name: Check Prometheus scrapes the backend and has the alert rules
+        run: |
+          kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-prometheus 9090:9090 >/dev/null 2>&1 &
+          sleep 5
+          for i in $(seq 1 30); do
+            UP=$(curl -s 'http://localhost:9090/api/v1/query' --data-urlencode 'query=sum(up{namespace="task-manager",pod=~"backend-.*"})' | jq -r '.data.result[0].value[1] // "0"')
+            echo "backend targets up: $UP"; [ "$UP" != "0" ] && break; sleep 10
+          done
+          [ "$UP" != "0" ]
+          REQ=$(curl -s 'http://localhost:9090/api/v1/query' --data-urlencode 'query=sum(rate(http_requests_total{namespace="task-manager"}[1m]))' | jq -r '.data.result[0].value[1] // "0"')
+          echo "requests per second: $REQ"
+          curl -s http://localhost:9090/api/v1/rules | jq -r '.data.groups[] | select(.name=="task-manager.rules") | .rules[].name'
+          curl -s http://localhost:9090/api/v1/rules | grep -q TaskManagerBackendDown
+
+      - name: Check Grafana has the dashboard
+        run: |
+          kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80 >/dev/null 2>&1 &
+          sleep 5
+          for i in $(seq 1 20); do
+            curl -s -u admin:admin123 'http://localhost:3000/api/search?query=Task%20Manager' | grep -q task-manager && break; sleep 5
+          done
+          curl -s -u admin:admin123 'http://localhost:3000/api/search?query=Task%20Manager' | jq .
+          curl -s -u admin:admin123 'http://localhost:3000/api/search?query=Task%20Manager' | grep -q task-manager
+
+      - name: Check the "backend down" alert fires
+        run: |
+          bash monitoring/load-test.sh stop
+          kubectl scale deployment backend -n task-manager --replicas=0
+          for i in $(seq 1 24); do
+            STATE=$(curl -s http://localhost:9090/api/v1/alerts | jq -r '[.data.alerts[] | select(.labels.alertname=="TaskManagerBackendDown") | .state][0] // "none"')
+            echo "TaskManagerBackendDown: $STATE"; [ "$STATE" = "firing" ] && break; sleep 10
+          done
+          [ "$STATE" = "firing" ]
+          kubectl scale deployment backend -n task-manager --replicas=2

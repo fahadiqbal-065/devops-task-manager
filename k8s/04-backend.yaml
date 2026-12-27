@@ -23,7 +23,8 @@ spec:
           image: tm-backend:v1
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 5000
+            - name: http
+              containerPort: 5000
           envFrom:
             - configMapRef: { name: app-config }
             - secretRef: { name: db-secret }

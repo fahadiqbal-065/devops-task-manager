@@ -1,0 +1,16 @@
+# Tells Prometheus to scrape /metrics from every backend pod in the task-manager namespace.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: task-manager-backend
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [task-manager]
+  selector:
+    matchLabels:
+      app: backend
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

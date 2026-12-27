@@ -23,3 +23,13 @@ ansible/inventory.ini
 .DS_Store
 .vscode/
 .idea/
+
+# Python
+__pycache__/
+.pytest_cache/
+
+# Test and scan reports
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+reports/
+.scannerwork/

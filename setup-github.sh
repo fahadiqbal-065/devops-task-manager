@@ -9,10 +9,6 @@ REPO="${1:-devops-task-manager}"
 command -v gh >/dev/null || { echo "Install GitHub CLI first: brew install gh"; exit 1; }
 gh auth status >/dev/null 2>&1 || { echo "Sign in first: gh auth login"; exit 1; }
 
-# The pipeline file is kept in ci/ and copied into .github/workflows here
-mkdir -p .github/workflows
-[ -f .github/workflows/ci.yml ] || cp ci/github-actions-ci.yml .github/workflows/ci.yml
-
 if [ ! -d .git ]; then
   git init -q -b main
   git add .

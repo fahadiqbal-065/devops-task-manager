@@ -1,0 +1,54 @@
+# Checks the Jenkins setup (ci/docker-compose.ci.yml + Jenkinsfile) by running the Jenkins pipeline on GitHub's servers.
+name: Jenkins check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+    paths: ["ci/**", "Jenkinsfile", ".github/workflows/jenkins-check.yml"]
+
+jobs:
+  jenkins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      REPO_URL: https://github.com/${{ github.repository }}.git
+      REPO_BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Jenkins, SonarQube and the registry
+        run: docker compose -f ci/docker-compose.ci.yml up -d --build
+
+      - name: Wait for Jenkins and the pipeline job
+        run: |
+          for i in $(seq 1 60); do
+            curl -fs -u admin:admin123 http://localhost:8081/job/task-manager-pipeline/api/json >/dev/null && echo "Jenkins ready" && exit 0
+            sleep 5
+          done
+          docker logs jenkins | tail -80; exit 1
+
+      - name: Run the Jenkins pipeline
+        run: |
+          J=http://localhost:8081
+          CRUMB=$(curl -s -c jar -u admin:admin123 "$J/crumbIssuer/api/json" | jq -r '.crumbRequestField + ":" + .crumb')
+          curl -s -b jar -u admin:admin123 -H "$CRUMB" -X POST "$J/job/task-manager-pipeline/build" -o /dev/null -w "trigger: %{http_code}\n"
+          # Wait for a build to start, then to finish
+          for i in $(seq 1 30); do
+            N=$(curl -s -u admin:admin123 "$J/job/task-manager-pipeline/api/json" | jq -r '.lastBuild.number // empty')
+            [ -n "$N" ] && break; sleep 5
+          done
+          echo "Build #$N started"
+          for i in $(seq 1 240); do
+            B=$(curl -s -u admin:admin123 "$J/job/task-manager-pipeline/$N/api/json")
+            [ "$(echo "$B" | jq -r .building)" = "false" ] && break; sleep 10
+          done
+          RESULT=$(echo "$B" | jq -r .result)
+          curl -s -u admin:admin123 "$J/job/task-manager-pipeline/$N/consoleText" | tail -250
+          echo "Jenkins build #$N result: $RESULT"
+          echo "### Jenkins build #$N: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+          [ "$RESULT" = "SUCCESS" ]
+
+      - name: Jenkins logs on failure
+        if: failure()
+        run: docker logs jenkins 2>&1 | tail -100
