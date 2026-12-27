@@ -10,7 +10,7 @@ const PHASE = process.env.PHASE || 'normal';
 
 (async () => {
   // Grafana accepts basic auth, so every page is opened already signed in
-  const { b, ctx } = await browser({ httpCredentials: { username: 'admin', password: 'admin123' } });
+  const { b, ctx } = await browser({ extraHTTPHeaders: { Authorization: 'Basic ' + Buffer.from('admin:admin123').toString('base64') } });
   const page = await ctx.newPage();
 
   if (PHASE === 'normal') {

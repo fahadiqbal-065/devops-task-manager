@@ -21,9 +21,13 @@ const N = process.env.BUILD_NO || '1';
   await page.goto(JOB, { waitUntil: 'networkidle' });
   await shot(page, '02-jenkins-stage-view', { wait: 4000 });
 
-  if (await tryGoto(page, [`${JOB}/${N}/pipeline-overview/`, `${JOB}/${N}/pipeline-graph/`])) {
-    await shot(page, '03-jenkins-pipeline-graph', { wait: 4000 });
-  }
+  // Pipeline graph of the build (all stages green)
+  await go(page, `${JOB}/${N}/`, 2000);
+  const ov = page.getByRole('link', { name: 'Pipeline Overview' }).first();
+  if (await ov.count()) { await ov.click(); await page.waitForTimeout(6000); await shot(page, '03-jenkins-pipeline-graph'); }
+  await go(page, JOB, 2000);
+  const sv = page.getByRole('link', { name: /Stage View/ }).first();
+  if (await sv.count()) { await sv.click(); await page.waitForTimeout(6000); await shot(page, '03b-jenkins-stage-view'); }
 
   await page.goto(`${JOB}/${N}/testReport/`, { waitUntil: 'networkidle' });
   await shot(page, '04-jenkins-test-results', { full: true });
@@ -39,7 +43,7 @@ const N = process.env.BUILD_NO || '1';
   // End of the console log: stage results + "Pipeline passed"
   const consoleText = await (await page.request.get(`${JOB}/${N}/consoleText`)).text();
   const lines = consoleText.split('\n');
-  const pick = lines.filter((l) => /\{ \(|passed|PASS|FAIL|QUALITY GATE|Critical|Registry now|repositories|Staging is live|Pipeline passed|Finished:/.test(l));
+  const pick = lines.filter((l) => /\{ \(|passed|PASS|QUALITY GATE|Critical|Registry now|repositories|Staging is live|Pipeline passed|Finished:/.test(l) && !/Tests: \d|[│└]|valueFrom|- name:/.test(l));
   await terminal(ctx, '08-jenkins-console-summary', `Jenkins build #${N} - console output (key lines)`, pick.join('\n'));
 
   // ---- SonarQube
@@ -49,17 +53,26 @@ const N = process.env.BUILD_NO || '1';
   await page.keyboard.press('Enter');
   await page.waitForURL((u) => !u.pathname.includes('/sessions/'), { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(3000);
-  await shot(page, '09a-sonarqube-after-login');
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');   // close "what's new" popups
+  // Close SonarQube's welcome pop-ups and banners
+  async function tidy() {
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+    for (const name of ['Dismiss', 'Got it', 'Close']) {
+      const btns = page.getByRole('button', { name });
+      for (let k = 0; k < await btns.count(); k++) await btns.nth(k).click({ timeout: 2000 }).catch(() => {});
+    }
+    await page.locator('button[aria-label*="ismiss"], button[aria-label="Close"]').evaluateAll((els) => els.forEach((e) => e.click())).catch(() => {});
+    await page.waitForTimeout(800);
+  }
+  await tidy();
 
   await go(page, 'http://localhost:9000/dashboard?id=devops-task-manager', 2000);
-  for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+  await tidy();
   await shot(page, '09-sonarqube-overview', { wait: 4000 });
   const overall = page.getByText('Overall Code', { exact: false }).first();
-  if (await overall.count()) { await overall.click().catch(() => {}); await shot(page, '10-sonarqube-overall-code', { wait: 3000 }); }
+  if (await overall.count()) { await overall.click().catch(() => {}); await tidy(); await shot(page, '10-sonarqube-overall-code', { wait: 3000 }); }
 
   await go(page, 'http://localhost:9000/project/issues?id=devops-task-manager&resolved=false', 2000);
-  for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+  await tidy();
   await shot(page, '11-sonarqube-issues', { wait: 4000 });
 
   await go(page, 'http://localhost:9000/security_hotspots?id=devops-task-manager', 2000);
