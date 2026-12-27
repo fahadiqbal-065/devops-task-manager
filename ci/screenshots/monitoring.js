@@ -18,8 +18,10 @@ const PHASE = process.env.PHASE || 'normal';
     await shot(page, '20-grafana-task-manager-dashboard', { wait: 8000, full: true });
 
     // Built-in Kubernetes dashboard for the app namespace
-    const res = await page.request.get(`${G}/api/search?query=Namespace%20(Pods)`);
-    const found = (await res.json()).find((d) => /Compute Resources \/ Namespace \(Pods\)/.test(d.title));
+    const AUTH = { Authorization: 'Basic ' + Buffer.from('admin:admin123').toString('base64') };
+    const res = await page.request.get(`${G}/api/search?query=Namespace%20(Pods)`, { headers: AUTH });
+    const list = await res.json().catch(() => []);
+    const found = (Array.isArray(list) ? list : []).find((d) => /Compute Resources \/ Namespace \(Pods\)/.test(d.title));
     if (found) {
       await go(page, `${G}${found.url}?orgId=1&var-namespace=task-manager&from=now-15m&to=now`);
       await shot(page, '21-grafana-k8s-namespace-dashboard', { wait: 8000 });
