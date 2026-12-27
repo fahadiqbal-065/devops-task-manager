@@ -117,6 +117,13 @@ resource "aws_instance" "app" {
   root_block_device {
     volume_size = 20
     volume_type = "gp3"
+    encrypted   = true # encrypt the server's disk
+  }
+
+  # Only allow the secure metadata service (IMDSv2)
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
   }
 
   tags = { Name = "${var.project_name}-server" }

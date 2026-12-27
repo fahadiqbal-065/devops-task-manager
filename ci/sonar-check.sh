@@ -38,7 +38,10 @@ if [ "${GATE:-}" = "ERROR" ]; then echo "FAIL: quality gate failed"; exit 1; fi
 if [ "$CRIT" -gt 0 ]; then
   echo "FAIL: $CRIT critical/blocker issue(s) found:"
   curl -s "${AUTH[@]}" "$HOST/api/issues/search?componentKeys=$KEY&severities=BLOCKER,CRITICAL&resolved=false&ps=20" \
-    | grep -o '"message":"[^"]*"\|"component":"[^"]*"' | head -40
+    | grep -oE '"(component|line|message)":("([^"\\]|\\.)*"|[0-9]+)' | head -60
   exit 1
 fi
 echo "PASS: no critical issues"
+echo "Other open issues (not critical):"
+curl -s "${AUTH[@]}" "$HOST/api/issues/search?componentKeys=$KEY&resolved=false&ps=50" \
+  | grep -oE '"(severity|component|line|message)":("([^"\\]|\\.)*"|[0-9]+)' | paste - - - - | head -50
