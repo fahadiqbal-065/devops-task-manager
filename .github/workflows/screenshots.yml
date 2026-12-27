@@ -1,0 +1,129 @@
+# Takes report screenshots of the real tools (Jenkins, SonarQube, Grafana, Prometheus, GitHub) on GitHub's servers.
+name: Report screenshots
+
+on:
+  push:
+    branches: [screenshots]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  jenkins-sonarqube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      REPO_URL: https://github.com/${{ github.repository }}.git
+      REPO_BRANCH: main
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Jenkins, SonarQube and the registry
+        run: docker compose -f ci/docker-compose.ci.yml up -d --build
+      - name: Run the Jenkins pipeline
+        run: |
+          J=http://localhost:8081
+          for i in $(seq 1 60); do curl -fs -u admin:admin123 $J/job/task-manager-pipeline/api/json >/dev/null && break; sleep 5; done
+          CRUMB=$(curl -s -c jar -u admin:admin123 "$J/crumbIssuer/api/json" | jq -r '.crumbRequestField + ":" + .crumb')
+          curl -s -b jar -u admin:admin123 -H "$CRUMB" -X POST "$J/job/task-manager-pipeline/build"
+          for i in $(seq 1 30); do N=$(curl -s -u admin:admin123 "$J/job/task-manager-pipeline/api/json" | jq -r '.lastBuild.number // empty'); [ -n "$N" ] && break; sleep 5; done
+          for i in $(seq 1 240); do B=$(curl -s -u admin:admin123 "$J/job/task-manager-pipeline/$N/api/json"); [ "$(echo "$B" | jq -r .building)" = false ] && break; sleep 10; done
+          echo "Build #$N: $(echo "$B" | jq -r .result)"
+          echo "BUILD_NO=$N" >> "$GITHUB_ENV"
+          [ "$(echo "$B" | jq -r .result)" = SUCCESS ]
+          sleep 20   # let the stage view refresh
+      - name: Collect extras
+        run: |
+          docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' > docker-ps.txt
+          docker cp jenkins:/var/jenkins_home/workspace/task-manager-pipeline/tests/e2e/playwright-report ./pw-report
+          (cd pw-report && python3 -m http.server 8765 >/dev/null 2>&1 &)
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install browser
+        working-directory: tests/e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Take screenshots
+        env:
+          NODE_PATH: tests/e2e/node_modules
+          PW_REPORT_URL: http://localhost:8765/index.html
+        run: node ci/screenshots/jenkins-sonar.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-jenkins-sonarqube, path: screenshots/ }
+
+  monitoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with: { cluster_name: task-manager }
+      - name: Deploy the app
+        run: |
+          docker build -t tm-backend:v1 ./backend
+          docker build -t tm-frontend:v1 ./frontend
+          kind load docker-image tm-backend:v1 tm-frontend:v1 --name task-manager
+          kubectl apply -f k8s/
+          for d in postgres backend frontend; do kubectl rollout status deployment/$d -n task-manager --timeout=300s; done
+      - uses: azure/setup-helm@v4
+      - name: Install monitoring
+        run: bash monitoring/install.sh
+      - name: Traffic for 5 minutes
+        run: |
+          bash monitoring/load-test.sh start
+          sleep 300
+      - name: Command outputs
+        run: |
+          { echo "Kubernetes: app namespace and monitoring namespace"; echo '$ kubectl get pods -n task-manager'; kubectl get pods -n task-manager; echo; echo '$ kubectl get pods -n monitoring'; kubectl get pods -n monitoring; } > kubectl-50-namespaces.txt
+          { echo "Monitoring configuration"; echo '$ kubectl get podmonitor,prometheusrule -n monitoring'; kubectl get podmonitor,prometheusrule -n monitoring; echo; echo '$ kubectl get configmap -n monitoring -l grafana_dashboard=1'; kubectl get configmap -n monitoring -l grafana_dashboard=1; } > kubectl-51-monitoring-config.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install browser
+        working-directory: tests/e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Port-forward
+        run: |
+          kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80 >/dev/null 2>&1 &
+          kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-prometheus 9090:9090 >/dev/null 2>&1 &
+          kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-alertmanager 9093:9093 >/dev/null 2>&1 &
+          sleep 5
+      - name: Screenshots (app healthy)
+        env: { NODE_PATH: tests/e2e/node_modules, PHASE: normal }
+        run: node ci/screenshots/monitoring.js
+      - name: Stop the backend and wait for the alert
+        run: |
+          { echo "Simulating an outage: backend scaled to 0"; echo '$ kubectl scale deployment backend -n task-manager --replicas=0'; kubectl scale deployment backend -n task-manager --replicas=0; } > kubectl-52-outage.txt
+          for i in $(seq 1 30); do
+            S=$(curl -s http://localhost:9090/api/v1/alerts | jq -r '[.data.alerts[] | select(.labels.alertname=="TaskManagerBackendDown") | .state][0] // "none"')
+            echo "$S"; [ "$S" = firing ] && break; sleep 10
+          done
+          sleep 40   # let Alertmanager receive it
+          { echo; echo '$ kubectl get pods -n task-manager'; kubectl get pods -n task-manager; } >> kubectl-52-outage.txt
+      - name: Screenshots (backend down)
+        env: { NODE_PATH: tests/e2e/node_modules, PHASE: alert }
+        run: node ci/screenshots/monitoring.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-monitoring, path: screenshots/ }
+
+  github:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install browser
+        working-directory: tests/e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Find the latest successful pipeline run on main
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          ID=$(gh api "repos/${{ github.repository }}/actions/workflows/pipeline.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          echo "PIPELINE_RUN_ID=$ID" >> "$GITHUB_ENV"
+      - name: Screenshots
+        env: { NODE_PATH: tests/e2e/node_modules }
+        run: node ci/screenshots/github.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-github, path: screenshots/ }

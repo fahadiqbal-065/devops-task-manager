@@ -1,0 +1,92 @@
+// Screenshots of Jenkins, SonarQube, the registry and the staging app after a Jenkins build.
+const fs = require('fs');
+const { browser, shot, terminal, tryGoto } = require('./lib');
+
+const J = 'http://localhost:8081';
+const JOB = `${J}/job/task-manager-pipeline`;
+const N = process.env.BUILD_NO || '1';
+
+(async () => {
+  const { b, ctx } = await browser();
+  const page = await ctx.newPage();
+
+  // ---- Jenkins
+  await page.goto(`${J}/login`);
+  await page.fill('input[name="j_username"]', 'admin');
+  await page.fill('input[name="j_password"]', 'admin123');
+  await page.keyboard.press('Enter');
+  await page.waitForLoadState('networkidle');
+  await shot(page, '01-jenkins-dashboard');
+
+  await page.goto(JOB, { waitUntil: 'networkidle' });
+  await shot(page, '02-jenkins-stage-view', { wait: 4000 });
+
+  if (await tryGoto(page, [`${JOB}/${N}/pipeline-overview/`, `${JOB}/${N}/pipeline-graph/`])) {
+    await shot(page, '03-jenkins-pipeline-graph', { wait: 4000 });
+  }
+
+  await page.goto(`${JOB}/${N}/testReport/`, { waitUntil: 'networkidle' });
+  await shot(page, '04-jenkins-test-results', { full: true });
+
+  await page.goto(`${JOB}/${N}/`, { waitUntil: 'networkidle' });
+  await shot(page, '05-jenkins-build-artifacts');
+
+  const trivy = `${JOB}/${N}/artifact/reports/trivy-taskmanager_tm-backend_${N}.txt`;
+  if (await tryGoto(page, [trivy])) await shot(page, '06-jenkins-trivy-backend-report', { full: true });
+  const trivyFe = `${JOB}/${N}/artifact/reports/trivy-taskmanager_tm-frontend_${N}.txt`;
+  if (await tryGoto(page, [trivyFe])) await shot(page, '07-jenkins-trivy-frontend-report', { full: true });
+
+  // End of the console log: stage results + "Pipeline passed"
+  const consoleText = await (await page.request.get(`${JOB}/${N}/consoleText`)).text();
+  const lines = consoleText.split('\n');
+  const pick = lines.filter((l) => /\{ \(|passed|PASS|FAIL|QUALITY GATE|Critical|Registry now|repositories|Staging is live|Pipeline passed|Finished:/.test(l));
+  await terminal(ctx, '08-jenkins-console-summary', `Jenkins build #${N} - console output (key lines)`, pick.join('\n'));
+
+  // ---- SonarQube
+  await page.goto('http://localhost:9000/sessions/new', { waitUntil: 'networkidle' });
+  await page.fill('#login', 'admin');
+  await page.fill('#password', process.env.SONAR_ADMIN_PASSWORD || 'DevOps-Project-2026!');
+  await page.keyboard.press('Enter');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(3000);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');   // close "what's new" popups
+
+  await page.goto('http://localhost:9000/dashboard?id=devops-task-manager', { waitUntil: 'networkidle' });
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+  await shot(page, '09-sonarqube-overview', { wait: 4000 });
+  const overall = page.getByText('Overall Code', { exact: false }).first();
+  if (await overall.count()) { await overall.click().catch(() => {}); await shot(page, '10-sonarqube-overall-code', { wait: 3000 }); }
+
+  await page.goto('http://localhost:9000/project/issues?id=devops-task-manager&resolved=false', { waitUntil: 'networkidle' });
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Escape');
+  await shot(page, '11-sonarqube-issues', { wait: 4000 });
+
+  await page.goto('http://localhost:9000/security_hotspots?id=devops-task-manager', { waitUntil: 'networkidle' });
+  await shot(page, '12-sonarqube-security-hotspots', { wait: 4000 });
+
+  await page.goto('http://localhost:9000/project/activity?id=devops-task-manager', { waitUntil: 'networkidle' });
+  await shot(page, '13-sonarqube-activity', { wait: 3000 });
+
+  // ---- Registry + staging deploy
+  const cat = await (await page.request.get('http://localhost:5050/v2/_catalog')).text();
+  const tagsB = await (await page.request.get('http://localhost:5050/v2/tm-backend/tags/list')).text();
+  const tagsF = await (await page.request.get('http://localhost:5050/v2/tm-frontend/tags/list')).text();
+  await terminal(ctx, '14-registry-images', 'Container registry (localhost:5050) - pushed by Jenkins',
+    `$ curl http://localhost:5050/v2/_catalog\n${cat}\n$ curl http://localhost:5050/v2/tm-backend/tags/list\n${tagsB}\n$ curl http://localhost:5050/v2/tm-frontend/tags/list\n${tagsF}`);
+
+  await page.goto('http://localhost:8090', { waitUntil: 'networkidle' });
+  await page.waitForSelector('#status-text:has-text("Backend OK")', { timeout: 20000 }).catch(() => {});
+  await shot(page, '15-staging-app-deployed-by-jenkins');
+
+  // Playwright HTML report from the Jenkins build
+  if (process.env.PW_REPORT_URL) {
+    await page.goto(process.env.PW_REPORT_URL, { waitUntil: 'networkidle' });
+    await shot(page, '17-playwright-html-report', { wait: 3000, full: true });
+  }
+
+  // Docker containers running for CI
+  if (fs.existsSync('docker-ps.txt')) {
+    await terminal(ctx, '16-ci-containers', 'docker ps (Jenkins, SonarQube, registry, staging app)', fs.readFileSync('docker-ps.txt', 'utf8'));
+  }
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
