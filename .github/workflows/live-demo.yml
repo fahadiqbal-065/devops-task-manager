@@ -1,0 +1,125 @@
+# Runs the WHOLE project live on a GitHub server for a presentation and gives public links:
+# app, Jenkins, SonarQube, Grafana, Prometheus, Alertmanager and a control page for the Kubernetes demos.
+# Start: push to the "live-demo" branch (or Run workflow). Stop: cancel the run, or it stops by itself.
+name: Live demo
+
+on:
+  push:
+    branches: [live-demo]
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long to keep it running (minutes)"
+        default: "150"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-demo
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      MINUTES: ${{ github.event.inputs.minutes || '150' }}
+      REPO_URL: https://github.com/${{ github.repository }}.git
+      REPO_BRANCH: main
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Random password for this demo (sent encrypted)
+        run: |
+          PW="Demo-$(openssl rand -hex 4)-7"
+          echo "::add-mask::$PW"
+          echo "DEMO_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo "JENKINS_ADMIN_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo "SONAR_ADMIN_PASSWORD=$PW" >> "$GITHUB_ENV"
+          printf '%s' "$PW" | openssl pkeyutl -encrypt -pubin -inkey ci/live-demo/demo-key.pub.pem | base64 -w0 > /tmp/pw.enc
+
+      - name: Start Jenkins, SonarQube and the registry (background)
+        run: nohup docker compose -f ci/docker-compose.ci.yml up -d --build > /tmp/ci.log 2>&1 &
+
+      - name: Kubernetes cluster
+        uses: helm/kind-action@v1
+        with: { cluster_name: task-manager }
+
+      - name: Deploy the app
+        run: |
+          docker build -t tm-backend:v1 ./backend
+          docker build -t tm-frontend:v1 ./frontend
+          kind load docker-image tm-backend:v1 tm-frontend:v1 --name task-manager
+          kubectl apply -f k8s/
+          for d in postgres backend frontend; do kubectl rollout status deployment/$d -n task-manager --timeout=300s; done
+
+      - uses: azure/setup-helm@v4
+
+      - name: Monitoring
+        run: |
+          bash monitoring/install.sh
+          bash monitoring/load-test.sh start
+
+      - name: Connect local ports
+        run: |
+          nohup kubectl port-forward -n task-manager svc/frontend 8085:80 >/tmp/pf1.log 2>&1 &
+          nohup kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80 >/tmp/pf2.log 2>&1 &
+          nohup kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-prometheus 9090:9090 >/tmp/pf3.log 2>&1 &
+          nohup kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-alertmanager 9093:9093 >/tmp/pf4.log 2>&1 &
+          sleep 5
+          # Grafana: replace the default password with this demo's password
+          curl -s -u admin:admin123 -X PUT -H 'Content-Type: application/json' http://localhost:3000/api/user/password \
+            -d "{\"oldPassword\":\"admin123\",\"newPassword\":\"$DEMO_PASSWORD\",\"confirmNew\":\"$DEMO_PASSWORD\"}"; echo
+
+      - name: Wait for Jenkins + SonarQube, start a first build
+        run: |
+          for i in $(seq 1 90); do curl -fs -u "admin:$DEMO_PASSWORD" http://localhost:8081/job/task-manager-pipeline/api/json >/dev/null && break; sleep 5; done
+          tail -5 /tmp/ci.log
+          CRUMB=$(curl -s -c jar -u "admin:$DEMO_PASSWORD" http://localhost:8081/crumbIssuer/api/json | jq -r '.crumbRequestField + ":" + .crumb')
+          curl -s -b jar -u "admin:$DEMO_PASSWORD" -H "$CRUMB" -X POST http://localhost:8081/job/task-manager-pipeline/build -o /dev/null -w "build trigger: %{http_code}\n"
+
+      - name: Public links
+        run: |
+          curl -fsSL -o cf.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+          sudo dpkg -i cf.deb >/dev/null
+          tunnel() { nohup cloudflared tunnel --no-autoupdate --url "http://localhost:$2" > "/tmp/cf-$1.log" 2>&1 & }
+          tunnel app 8085; tunnel jenkins 8081; tunnel sonarqube 9000; tunnel grafana 3000
+          tunnel prometheus 9090; tunnel alertmanager 9093; tunnel staging 8090; tunnel control 7000
+          sleep 15
+          url() { for i in $(seq 1 20); do U=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' "/tmp/cf-$1.log" | head -1); [ -n "$U" ] && echo "$U" && return; sleep 2; done; echo "not-ready"; }
+          {
+            echo "App (Kubernetes)=$(url app)"
+            echo "Jenkins=$(url jenkins)/job/task-manager-pipeline/"
+            echo "SonarQube=$(url sonarqube)/dashboard?id=devops-task-manager"
+            echo "Grafana=$(url grafana)/d/task-manager"
+            echo "Prometheus=$(url prometheus)/alerts"
+            echo "Alertmanager=$(url alertmanager)"
+            echo "Staging app (Jenkins)=$(url staging)"
+            echo "Control page=$(url control)"
+          } > /tmp/links.txt
+          cat /tmp/links.txt
+          LINKS=$(python3 -c "import json;print(json.dumps(dict(l.strip().split('=',1) for l in open('/tmp/links.txt') if '=' in l)))")
+          DEMO_LINKS="$LINKS" nohup node ci/live-demo/control.js > /tmp/control.log 2>&1 &
+
+      - name: Share the links (live-demo-info branch)
+        run: |
+          mkdir /tmp/info && cp /tmp/links.txt /tmp/info/links.txt && cp /tmp/pw.enc /tmp/info/password.enc
+          echo "Started $(date -u +%H:%M) UTC, runs for $MINUTES minutes. Run: ${{ github.run_id }}" > /tmp/info/status.txt
+          cd /tmp/info && git init -q && git checkout -q -b live-demo-info
+          git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Live demo links (run ${{ github.run_id }})"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live-demo-info
+
+      - name: Keep running
+        run: |
+          END=$(( $(date +%s) + MINUTES * 60 ))
+          while [ "$(date +%s)" -lt "$END" ]; do
+            # restart a port-forward if it died (pods restart during demos)
+            pgrep -f "port-forward -n task-manager svc/frontend" >/dev/null || nohup kubectl port-forward -n task-manager svc/frontend 8085:80 >/tmp/pf1.log 2>&1 &
+            pgrep -f "svc/monitoring-grafana" >/dev/null || nohup kubectl port-forward -n monitoring svc/monitoring-grafana 3000:80 >/tmp/pf2.log 2>&1 &
+            pgrep -f "svc/monitoring-kube-prometheus-prometheus" >/dev/null || nohup kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-prometheus 9090:9090 >/tmp/pf3.log 2>&1 &
+            pgrep -f "svc/monitoring-kube-prometheus-alertmanager" >/dev/null || nohup kubectl port-forward -n monitoring svc/monitoring-kube-prometheus-alertmanager 9093:9093 >/tmp/pf4.log 2>&1 &
+            pgrep -f "control.js" >/dev/null || DEMO_LINKS="$(python3 -c "import json;print(json.dumps(dict(l.strip().split('=',1) for l in open('/tmp/links.txt') if '=' in l)))")" nohup node ci/live-demo/control.js > /tmp/control.log 2>&1 &
+            sleep 20
+          done

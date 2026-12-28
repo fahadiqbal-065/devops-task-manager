@@ -13,6 +13,7 @@ services:
       - "8081:8080"
     environment:
       JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:-admin123}
+      SONAR_ADMIN_PASSWORD: ${SONAR_ADMIN_PASSWORD:-DevOps-Project-2026!}
       REPO_URL: ${REPO_URL:-https://github.com/fahadiqbal-065/devops-task-manager.git}
       REPO_BRANCH: ${REPO_BRANCH:-main}
     volumes:
