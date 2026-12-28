@@ -1,0 +1,8 @@
+App (Kubernetes)=https://mar-lands-restructuring-asylum.trycloudflare.com
+Jenkins=https://enlargement-national-bloom-hand.trycloudflare.com/job/task-manager-pipeline/
+SonarQube=https://acrobat-bright-active-costa.trycloudflare.com/dashboard?id=devops-task-manager
+Grafana=https://fits-puerto-jewish-yeah.trycloudflare.com/d/task-manager
+Prometheus=https://became-huge-individual-locally.trycloudflare.com/alerts
+Alertmanager=https://for-essentials-boards-api.trycloudflare.com
+Staging app (Jenkins)=https://nobody-montgomery-mods-gregory.trycloudflare.com
+Control page=https://combine-nickname-clubs-areas.trycloudflare.com
