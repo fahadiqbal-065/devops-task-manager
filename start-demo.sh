@@ -29,10 +29,14 @@ fi
 docker info >/dev/null 2>&1 || { echo "Docker Desktop did not start. Open it by hand, then run this again."; exit 1; }
 ok "Docker is running"
 
-step "3/7 Starting Jenkins, SonarQube and the registry (first time: 5-10 min)"
-docker compose -f ci/docker-compose.ci.yml up -d --build >"$LOGS/ci.log" 2>&1 \
-  && ok "Jenkins :8081, SonarQube :9000, registry :5050 starting" \
-  || { warn "CI tools did not start, see $LOGS/ci.log"; tail -20 "$LOGS/ci.log"; }
+step "3/7 Starting Jenkins, SonarQube and the registry (first time: 5-15 min)"
+if [ "${SKIP_JENKINS:-0}" = "1" ]; then
+  warn "Skipping Jenkins and SonarQube (SKIP_JENKINS=1)"
+else
+  docker compose -f ci/docker-compose.ci.yml up -d --build >"$LOGS/ci.log" 2>&1 \
+    && ok "Jenkins :8081, SonarQube :9000, registry :5050 starting" \
+    || { warn "CI tools did not start, see $LOGS/ci.log"; tail -20 "$LOGS/ci.log"; }
+fi
 
 step "4/7 Starting Kubernetes (Minikube)"
 if ! minikube status >/dev/null 2>&1; then
@@ -73,15 +77,18 @@ pf monitoring monitoring-kube-prometheus-alertmanager 9093:9093
 sleep 4
 ok "Port forwards started"
 
-echo "Waiting for Jenkins and SonarQube to be ready..."
-for i in $(seq 1 100); do
+J=skip; S=skip
+[ "${SKIP_JENKINS:-0}" = "1" ] || echo "Waiting for Jenkins and SonarQube to be ready..."
+[ "${SKIP_JENKINS:-0}" = "1" ] || for i in $(seq 1 100); do
   J=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8081/login)
   S=$(curl -s http://localhost:9000/api/system/status | grep -o '"status":"UP"')
   [ "$J" = "200" ] && [ -n "$S" ] && break
   sleep 6
 done
-[ "$J" = "200" ] && ok "Jenkins ready" || warn "Jenkins is still starting, refresh its page in a minute"
-[ -n "${S:-}" ] && ok "SonarQube ready" || warn "SonarQube is still starting, refresh its page in a minute"
+if [ "$J" != skip ]; then
+  [ "$J" = "200" ] && ok "Jenkins ready" || warn "Jenkins is still starting, refresh its page in a minute"
+  [ -n "${S:-}" ] && ok "SonarQube ready" || warn "SonarQube is still starting, refresh its page in a minute"
+fi
 
 step "7/7 Opening everything in the browser"
 for url in \
