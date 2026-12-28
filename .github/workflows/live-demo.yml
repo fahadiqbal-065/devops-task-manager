@@ -37,7 +37,8 @@ jobs:
           echo "DEMO_PASSWORD=$PW" >> "$GITHUB_ENV"
           echo "JENKINS_ADMIN_PASSWORD=$PW" >> "$GITHUB_ENV"
           echo "SONAR_ADMIN_PASSWORD=$PW" >> "$GITHUB_ENV"
-          printf '%s' "$PW" | openssl pkeyutl -encrypt -pubin -inkey ci/live-demo/demo-key.pub.pem | base64 -w0 > /tmp/pw.enc
+          printf '%s' "$PW" | openssl pkeyutl -encrypt -pubin -inkey ci/live-demo/demo-key.pub | base64 -w0 > /tmp/pw.enc
+          test -s /tmp/pw.enc
 
       - name: Start Jenkins, SonarQube and the registry (background)
         run: nohup docker compose -f ci/docker-compose.ci.yml up -d --build > /tmp/ci.log 2>&1 &
